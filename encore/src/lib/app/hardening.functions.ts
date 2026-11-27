@@ -3,15 +3,16 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { signupConsentSchema } from "./schemas";
 
-export const getLegalVersions = createServerFn({ method: "GET" }).handler(async () => {
-  const { publicCatalogClient } = await import("./public-catalog.server");
-  const r = await publicCatalogClient()
-    .from("legal_document_versions")
-    .select("slug,version,draft");
-  if (r.error || r.data.length !== 5)
-    throw new Error("Legal documents could not load. Please try again.");
-  return r.data;
-});
+export const getLegalVersions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const r = await context.supabase
+      .from("legal_document_versions")
+      .select("slug,version")
+      .eq("draft", false);
+    if (r.error) throw new Error("Legal documents could not load. Please try again.");
+    return r.data;
+  });
 export const acceptLegalDocuments = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.record(z.string().max(40), z.string().max(100)))

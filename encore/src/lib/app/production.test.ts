@@ -41,6 +41,20 @@ describe("Production safeguards", () => {
     ]);
     expect(getLegalPage("unknown")).toBeUndefined();
   });
+  it("allows the local dev socket only on localhost outside production", () => {
+    const pub = secureResponse(new Response("ok"), new Request("https://example.com/app"));
+    expect(pub.headers.get("content-security-policy")).not.toContain("localhost");
+    const local = secureResponse(new Response("ok"), new Request("http://127.0.0.1:8080/app"));
+    expect(local.headers.get("content-security-policy")).toContain("ws://localhost:8080");
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      const deployed = secureResponse(new Response("ok"), new Request("http://127.0.0.1:8080/app"));
+      expect(deployed.headers.get("content-security-policy")).not.toContain("localhost");
+    } finally {
+      process.env.NODE_ENV = previous;
+    }
+  });
   it("prevents shared caching of account HTML and MIME sniffing", () => {
     const r = secureResponse(new Response("ok"), new Request("https://example.com/app"));
     expect(r.headers.get("cache-control")).toBe("private, no-store");
