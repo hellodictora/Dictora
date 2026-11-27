@@ -23,9 +23,9 @@ export const Route = createFileRoute("/auth")({
     returnTo: typeof search["returnTo"] === "string" ? safeReturnTo(search["returnTo"]) : undefined,
     demo: search["demo"] === "1" || search["demo"] === 1 || search["demo"] === true ? 1 : undefined,
   }),
-  beforeLoad: ({ search }) => {
+  beforeLoad: () => {
     if (!supabasePublicConfigured()) {
-      throw redirect({ href: search.returnTo || "/app" });
+      throw redirect({ href: "/app" });
     }
   },
   head: () => ({

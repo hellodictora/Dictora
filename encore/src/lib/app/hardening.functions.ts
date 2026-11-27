@@ -92,20 +92,10 @@ export const authenticateEncore = createServerFn({ method: "POST" })
     return { session: null };
   });
 export const demoEnabled = createServerFn({ method: "GET" }).handler(async () => {
-  return {
-    enabled: Boolean(process.env["ENCORE_DEMO_EMAIL"] && process.env["ENCORE_DEMO_PASSWORD"]),
-  };
+  return { enabled: false };
 });
 export const enterEncoreDemo = createServerFn({ method: "POST" }).handler(async () => {
-  const email = process.env["ENCORE_DEMO_EMAIL"];
-  const password = process.env["ENCORE_DEMO_PASSWORD"];
-  if (!email || !password) throw new Error("Demo preview is not enabled.");
-  const { enforceRateLimit } = await import("../rate-limit.server");
-  await enforceRateLimit("auth");
-  const { publicCatalogClient } = await import("./public-catalog.server");
-  const r = await publicCatalogClient().auth.signInWithPassword({ email, password });
-  if (r.error || !r.data.session) throw new Error("Demo preview is temporarily unavailable.");
-  return { session: r.data.session };
+  throw new Error("Demo preview is not enabled.");
 });
 export const getOpsHealth = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

@@ -38,23 +38,7 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
     const SUPABASE_PUBLISHABLE_KEY = process.env['SUPABASE_PUBLISHABLE_KEY'];
 
     if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
-      const userId = "00000000-0000-4000-8000-0000000000a1";
-      return next({
-        context: {
-          supabase: createClient<Database>("http://127.0.0.1", "preview", {
-            auth: { persistSession: false, autoRefreshToken: false },
-            global: {
-              fetch: async () =>
-                new Response(JSON.stringify({ message: "preview" }), {
-                  status: 503,
-                  headers: { "content-type": "application/json" },
-                }),
-            },
-          }),
-          userId,
-          claims: { sub: userId },
-        },
-      }) as never;
+      throw new Error('Unauthorized: No authorization header provided');
     }
     
     const request = getRequest();
