@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { authenticateEncore, demoEnabled, enterEncoreDemo } from "@/lib/app/hardening.functions";
@@ -11,6 +11,7 @@ import { appHead } from "@/lib/app/schemas";
 import { LegalFooter } from "@/components/app/legal-footer";
 import { Music, CalendarDays, Mail, ArrowLeft } from "lucide-react";
 import { safeReturnTo } from "@/lib/app/phase-three";
+import { supabasePublicConfigured } from "@/lib/app/sample-catalog";
 import {
   readReturnDestination,
   clearReturnDestination,
@@ -22,6 +23,11 @@ export const Route = createFileRoute("/auth")({
     returnTo: typeof search["returnTo"] === "string" ? safeReturnTo(search["returnTo"]) : undefined,
     demo: search["demo"] === "1" || search["demo"] === 1 || search["demo"] === true ? 1 : undefined,
   }),
+  beforeLoad: ({ search }) => {
+    if (!supabasePublicConfigured()) {
+      throw redirect({ href: search.returnTo || "/app" });
+    }
+  },
   head: () => ({
     ...appHead("Welcome", "Sign in or create your Encore account to book New Orleans artists."),
     meta: [

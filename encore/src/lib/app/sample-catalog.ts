@@ -1,6 +1,10 @@
 /** Sample roster used only when Supabase is not configured. */
 export function supabasePublicConfigured() {
-  return Boolean(process.env["SUPABASE_URL"] && process.env["SUPABASE_PUBLISHABLE_KEY"]);
+  const serverEnv = typeof process === "undefined" ? undefined : process.env;
+  const url = import.meta.env["VITE_SUPABASE_URL"] || serverEnv?.["SUPABASE_URL"];
+  const key =
+    import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] || serverEnv?.["SUPABASE_PUBLISHABLE_KEY"];
+  return Boolean(url && key);
 }
 
 /** Local preview identity used only while Supabase is not connected. */
