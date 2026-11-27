@@ -82,7 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#14202E" },
       { title: "Encore — New Orleans events" },
       { name: "description", content: "Plan New Orleans events and find artists with Encore." },
-      { name: "author", content: "Lovable" },
+      { name: "author", content: "Encore" },
       { property: "og:title", content: "Encore — New Orleans events" },
       {
         property: "og:description",
@@ -90,14 +90,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/mobile-assets/icon-192.png", type: "image/png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/mobile-assets/icon-180.png" },
       {

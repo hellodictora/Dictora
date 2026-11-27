@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useLocale } from "@/lib/app/locale";
-import { Brand } from "./brand";
+import { Brand, CurtainCall } from "./brand";
 
 /**
  * Shared Encore chrome: location, search, theme, and avatar.
@@ -88,15 +88,20 @@ export function MobileTopBar({
   return (
     <div className="encore-mobile-top px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] lg:hidden">
       <div className="flex items-center justify-between gap-2">
-        <Link
-          to="/app/artists"
-          className={`${pill} h-9 px-3 text-sm font-medium`}
-          aria-label={t("Market: New Orleans")}
-        >
+        <div className="flex min-w-0 items-center gap-2">
+          <Link to={signedIn ? "/app" : "/"} aria-label="Encore home" className="shrink-0">
+            <CurtainCall className="size-8" />
+          </Link>
+          <Link
+            to="/app/artists"
+            className={`${pill} h-9 px-3 text-sm font-medium`}
+            aria-label={t("Market: New Orleans")}
+          >
           <MapPin className="size-3.5 text-[var(--encore-brass)]" />
           New Orleans
           <ChevronDown className="size-3.5" />
-        </Link>
+          </Link>
+        </div>
         <div className="flex items-center gap-1">
           {extra}
           {signedIn ? (

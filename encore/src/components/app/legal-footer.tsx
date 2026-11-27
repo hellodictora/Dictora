@@ -1,9 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { legalPages, type LegalSlug } from "@/lib/app/legal";
+import { Brand } from "./brand";
 export function LegalFooter() {
   return (
     <footer className="mx-auto max-w-7xl border-t border-border px-5 py-7 pb-28 text-sm lg:pb-7">
-      <p className="mb-3 font-serif text-lg">Encore</p>
+      <div className="mb-3">
+        <Brand />
+      </div>
       <nav aria-label="Legal notices">
         <ul className="flex flex-wrap gap-x-6 gap-y-2">
           {(Object.keys(legalPages) as LegalSlug[]).map((slug) => (

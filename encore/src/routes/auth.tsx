@@ -405,9 +405,6 @@ function Auth() {
                 >
                   Sign in with Apple
                 </Button>
-                <Button variant="outline" disabled={busy} onClick={() => social("lovable")}>
-                  Continue with Lovable
-                </Button>
               </div>
             </div>
           )}

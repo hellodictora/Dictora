@@ -63,7 +63,7 @@ export function EventPlanningPanel({
           <SheetTitle className="flex items-center gap-2 font-serif text-2xl">
             <ClipboardList className="size-5" /> Event checklist
           </SheetTitle>
-          <SheetDescription>Personalized planning · Lovable AI</SheetDescription>
+          <SheetDescription>Personalized planning</SheetDescription>
         </SheetHeader>
         <form onSubmit={submit} className="mt-6 space-y-4">
           <div>

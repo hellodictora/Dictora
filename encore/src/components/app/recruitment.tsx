@@ -495,7 +495,7 @@ export function RecruitmentWorkspace({ inviteCode = "" }: { inviteCode?: string 
                 to="/founding-artists"
                 search={{ invite: i.code }}
               >
-                https://zipseed-project-maker.lovable.app/founding-artists?invite={i.code}
+                /founding-artists?invite={i.code}
               </Link>
               <Button
                 variant="outline"
