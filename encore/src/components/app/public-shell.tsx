@@ -1,10 +1,8 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, Outlet } from "@tanstack/react-router";
+import { Outlet, useNavigate } from "@tanstack/react-router";
 import { browseQuery } from "@/lib/app/public-queries";
 import { supabase } from "@/integrations/supabase/client";
-import { Brand } from "./brand";
-import { Button } from "@/components/ui/button";
 import { AppShell } from "./shell";
 import { AppLoading } from "./states";
 import { BrowseContext } from "./browse-context";
@@ -13,9 +11,26 @@ import { LegalFooter } from "./legal-footer";
 import { MobileRuntime } from "./mobile-runtime";
 import { VisitorPrivacy } from "./visitor-consent";
 import { LocaleProvider, useLocale, saveVisitorLocale } from "@/lib/app/locale";
-import { useNavigate } from "@tanstack/react-router";
-import { Compass, Music, BookOpen, UserRound } from "lucide-react";
-import { MobileTopBar, MobileTabBar } from "./mobile-chrome";
+import {
+  ArrowUpRight,
+  BookOpen,
+  CalendarDays,
+  Compass,
+  Heart,
+  MessageSquare,
+  Mic2,
+  Music,
+  Scale,
+  Wallet,
+} from "lucide-react";
+import {
+  DesktopBrowseBar,
+  MobileMoreSheet,
+  MobileTabBar,
+  MobileTopBar,
+  MoreLink,
+} from "./mobile-chrome";
+
 export function PublicShell() {
   return (
     <LocaleProvider>
@@ -23,25 +38,9 @@ export function PublicShell() {
     </LocaleProvider>
   );
 }
+
 function LocalizedPublicShell() {
-  const { t, locale } = useLocale();
-  const browse = useQuery(browseQuery());
   const [signedIn, setSignedIn] = useState(false);
-  const navigate = useNavigate();
-  const languageSelect = (compact: boolean) => (
-    <select
-      aria-label="Language / Idioma"
-      className={`min-h-11 rounded-md border border-input bg-background text-sm ${compact ? "rounded-full px-2" : "px-2"}`}
-      value={locale}
-      onChange={(e) => {
-        saveVisitorLocale(e.target.value === "es" ? "es" : "en");
-        window.location.reload();
-      }}
-    >
-      <option value="en">{compact ? "EN" : "English"}</option>
-      <option value="es">{compact ? "ES" : "Español"}</option>
-    </select>
-  );
   useEffect(() => {
     void supabase.auth.getUser().then((r) => setSignedIn(Boolean(r.data.user)));
     const { data } = supabase.auth.onAuthStateChange((_event, session) =>
@@ -54,6 +53,20 @@ function LocalizedPublicShell() {
       <AppShell />
     </Suspense>
   ) : (
+    <VisitorChrome>
+      <Outlet />
+    </VisitorChrome>
+  );
+}
+
+/** Public marketplace frame used on `/` and `/app`. */
+export function VisitorChrome({ children }: { children: ReactNode }) {
+  const { t, locale } = useLocale();
+  const browse = useQuery(browseQuery());
+  const navigate = useNavigate();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const signIn = (returnTo: string) => void navigate({ to: "/auth", search: { returnTo } });
+  return (
     <BrowseContext value={true}>
       <div className="encore-theme encore-app min-h-dvh bg-background text-foreground">
         <PublicPerformance />
@@ -64,54 +77,93 @@ function LocalizedPublicShell() {
           Skip to content
         </a>
         <header className="lg:border-b lg:border-border">
-          <MobileTopBar signedIn={false} extra={languageSelect(true)} />
-          <div className="mx-auto hidden max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5 lg:flex">
-            <Link to="/app" aria-label="Encore home">
-              <Brand />
-            </Link>
-            <nav
-              className="flex max-w-full flex-wrap items-center gap-2"
-              aria-label="Main navigation"
-            >
-              {languageSelect(false)}
-              <Button asChild variant="ghost">
-                <Link to="/founding-artists">{t("Founding Artists")}</Link>
-              </Button>
-              <Button asChild variant="ghost">
-                <Link to="/app/artists">{t("Artists")}</Link>
-              </Button>
-              <Button asChild variant="ghost">
-                <Link to="/app/journal">{t("Journal")}</Link>
-              </Button>
-              <Button asChild>
-                <Link to="/auth" search={{ returnTo: "/app" }}>
-                  {t("Sign in")}
-                </Link>
-              </Button>
-            </nav>
-          </div>
+          <MobileTopBar signedIn={false} onMenu={() => setMoreOpen(true)} />
+          <DesktopBrowseBar
+            signedIn={false}
+            onMenu={() => setMoreOpen(true)}
+            onConcierge={() => signIn("/app")}
+            extra={
+              <select
+                aria-label="Language / Idioma"
+                className="h-11 rounded-full border border-input bg-background px-3 text-sm"
+                value={locale}
+                onChange={(e) => {
+                  saveVisitorLocale(e.target.value === "es" ? "es" : "en");
+                  window.location.reload();
+                }}
+              >
+                <option value="en">EN</option>
+                <option value="es">ES</option>
+              </select>
+            }
+          />
         </header>
         <MobileRuntime />
         {browse.data?.sample ? (
-          <p className="px-4 pb-2 text-center text-xs text-muted-foreground">
+          <p className="px-4 pb-1 text-center text-xs text-muted-foreground">
             Sample data. This roster is a preview until Supabase is connected.
           </p>
         ) : null}
         <main id="app-content" className="mx-auto max-w-7xl px-5 pb-32 pt-3 lg:pb-16 lg:pt-6">
-          <Outlet />
+          {children}
         </main>
         <LegalFooter />
         <MobileTabBar
           left={[
-            { to: "/app", label: "Explore", icon: Compass },
-            { to: "/app/artists", label: "Artists", icon: Music },
+            { to: "/", label: "Explore", icon: Compass },
+            { to: "/auth", label: "Wishlists", icon: Heart, search: { returnTo: "/app/wishlists" } },
           ]}
           right={[
-            { to: "/app/journal", label: "Journal", icon: BookOpen },
-            { to: "/auth", label: "Sign in", icon: UserRound, search: { returnTo: "/app" } },
+            {
+              to: "/auth",
+              label: "Bookings",
+              icon: CalendarDays,
+              search: { returnTo: "/app/bookings" },
+            },
+            {
+              to: "/auth",
+              label: "Messages",
+              icon: MessageSquare,
+              search: { returnTo: "/app/messages" },
+            },
           ]}
-          onConcierge={() => void navigate({ to: "/auth", search: { returnTo: "/app" } })}
+          onConcierge={() => signIn("/app")}
         />
+        <MobileMoreSheet open={moreOpen} onOpenChange={setMoreOpen}>
+          <label className="flex min-h-12 items-center justify-between gap-3 px-3 text-base">
+            Language / Idioma
+            <select
+              aria-label="Language / Idioma"
+              className="rounded-md border border-input bg-background p-2 text-base"
+              value={locale}
+              onChange={(e) => {
+                saveVisitorLocale(e.target.value === "es" ? "es" : "en");
+                window.location.reload();
+              }}
+            >
+              <option value="en">English</option>
+              <option value="es">Español</option>
+            </select>
+          </label>
+          <MoreLink to="/app/artists" icon={Music}>
+            {t("Artists")}
+          </MoreLink>
+          <MoreLink to="/auth" icon={Wallet} search={{ returnTo: "/app/payments" }}>
+            {t("Payments & wallet")}
+          </MoreLink>
+          <MoreLink to="/auth" icon={Scale} search={{ returnTo: "/app/disputes" }}>
+            {t("Disputes")}
+          </MoreLink>
+          <MoreLink to="/app/journal" icon={BookOpen}>
+            {t("Journal")}
+          </MoreLink>
+          <MoreLink to="/founding-artists" icon={Mic2}>
+            {t("Founding Artists")}
+          </MoreLink>
+          <MoreLink to="/designs" icon={ArrowUpRight}>
+            {t("Design canvas")}
+          </MoreLink>
+        </MobileMoreSheet>
         <VisitorPrivacy />
       </div>
     </BrowseContext>

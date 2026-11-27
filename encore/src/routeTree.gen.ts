@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AccountDeletionRouteImport } from './routes/account-deletion'
 import { Route as AppRouteRouteImport } from './routes/app/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as DesignsRouteImport } from './routes/designs'
 import { Route as FoundingArtistsRouteImport } from './routes/founding-artists'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -76,6 +77,11 @@ const AppRouteRoute = AppRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignsRoute = DesignsRouteImport.update({
+  id: '/designs',
+  path: '/designs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FoundingArtistsRoute = FoundingArtistsRouteImport.update({
@@ -302,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteRouteWithChildren
   '/account-deletion': typeof AccountDeletionRoute
   '/auth': typeof AuthRoute
+  '/designs': typeof DesignsRoute
   '/founding-artists': typeof FoundingArtistsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -345,6 +352,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account-deletion': typeof AccountDeletionRoute
   '/auth': typeof AuthRoute
+  '/designs': typeof DesignsRoute
   '/founding-artists': typeof FoundingArtistsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -390,6 +398,7 @@ export interface FileRoutesById {
   '/app': typeof AppRouteRouteWithChildren
   '/account-deletion': typeof AccountDeletionRoute
   '/auth': typeof AuthRoute
+  '/designs': typeof DesignsRoute
   '/founding-artists': typeof FoundingArtistsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -437,6 +446,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/account-deletion'
     | '/auth'
+    | '/designs'
     | '/founding-artists'
     | '/reset-password'
     | '/sitemap.xml'
@@ -480,6 +490,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account-deletion'
     | '/auth'
+    | '/designs'
     | '/founding-artists'
     | '/reset-password'
     | '/sitemap.xml'
@@ -524,6 +535,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/account-deletion'
     | '/auth'
+    | '/designs'
     | '/founding-artists'
     | '/reset-password'
     | '/sitemap.xml'
@@ -571,6 +583,7 @@ export interface RootRouteChildren {
   AppRouteRoute: typeof AppRouteRouteWithChildren
   AccountDeletionRoute: typeof AccountDeletionRoute
   AuthRoute: typeof AuthRoute
+  DesignsRoute: typeof DesignsRoute
   FoundingArtistsRoute: typeof FoundingArtistsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -620,6 +633,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/designs': {
+      id: '/designs'
+      path: '/designs'
+      fullPath: '/designs'
+      preLoaderRoute: typeof DesignsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/founding-artists': {
@@ -1012,6 +1032,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRouteRoute: AppRouteRouteWithChildren,
   AccountDeletionRoute: AccountDeletionRoute,
   AuthRoute: AuthRoute,
+  DesignsRoute: DesignsRoute,
   FoundingArtistsRoute: FoundingArtistsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

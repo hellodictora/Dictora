@@ -1,6 +1,6 @@
 import { useLocale } from "@/lib/app/locale";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Music, Disc3, ChefHat, Wine, Sparkles } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ArtistGrid, mediaSource, type CatalogArtist } from "./artist-grid";
 import { SearchOmnibox } from "./search-omnibox";
@@ -8,7 +8,7 @@ import { JournalModule } from "./journal-public";
 import weddingStage from "@/assets/encore-wedding-stage.jpg";
 import { MobileCategoryTabs } from "./mobile-chrome";
 export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; name: string }) {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const collections = [
     {
       slug: "wedding",
@@ -42,7 +42,7 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
   return (
     <>
       <MobileCategoryTabs />
-      <section className="relative mb-7 min-h-80 overflow-hidden rounded-2xl bg-primary text-primary-foreground lg:-mx-5 lg:min-h-96 lg:rounded-none">
+      <section className="relative mb-7 min-h-80 overflow-hidden rounded-2xl bg-primary text-primary-foreground lg:min-h-[28rem]">
         <img
           src={weddingStage}
           fetchPriority="high"
@@ -61,7 +61,7 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
           <p className="mt-4 max-w-sm text-xl leading-relaxed">
             {t("The talent that they will ask for again.")}
           </p>
-          <Button asChild variant="secondary" className="mt-7 h-11">
+          <Button asChild variant="secondary" className="mt-7 h-11 rounded-full px-5">
             <Link to="/app/artists">
               {t("Find your artists")}
               <ArrowUpRight />
@@ -70,7 +70,9 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
           <p className="mt-8 text-xs">{t("NEW ORLEANS · LIVE MUSIC & EXTRAORDINARY OCCASIONS")}</p>
         </div>
       </section>
-      <SearchOmnibox />
+      <div className="hidden lg:block">
+        <SearchOmnibox />
+      </div>
       <section className="mt-10">
         <div className="mb-6 flex items-end justify-between">
           <div>
@@ -105,26 +107,7 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
           ))}
         </div>
       </section>
-      <nav
-        aria-label={t("Artist categories")}
-        className="encore-scroll-row my-10 hidden gap-3 overflow-x-auto border-y border-border py-5 lg:flex"
-      >
-        {[
-          { key: "music", label: "Live music", icon: Music },
-          { key: "dj", label: "DJs", icon: Disc3 },
-          { key: "food", label: "Private chefs", icon: ChefHat },
-          { key: "bar", label: "Mixologists", icon: Wine },
-          { key: "cabaret", label: "Burlesque", icon: Sparkles },
-        ].map(({ key, label, icon: Icon }) => (
-          <Button asChild variant="outline" key={key} className="h-14 shrink-0">
-            <Link to="/app/artists" search={{ category: key }}>
-              <Icon />
-              {t(label)}
-            </Link>
-          </Button>
-        ))}
-      </nav>
-      <section className="mt-10 lg:mt-0">
+      <section className="mt-10">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="font-serif text-2xl sm:text-3xl">
             {t("Local favorites. Unforgettable nights.")}

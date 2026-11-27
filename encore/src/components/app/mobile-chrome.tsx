@@ -18,12 +18,11 @@ import {
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useLocale } from "@/lib/app/locale";
+import { Brand } from "./brand";
 
 /**
- * Phone chrome that mirrors the "Encore Mobile" canvas design:
- * location pill + bell, search pill + theme + avatar, and a five-slot
- * bottom tab bar with a raised Concierge orb. Rendered below `lg` only;
- * the desktop header and toolbars are untouched.
+ * Shared Encore chrome: location, search, theme, and avatar.
+ * The five-slot tab bar stays on phones. Desktop uses the same controls in one row.
  */
 
 const THEME_KEY = "encore-theme";
@@ -100,7 +99,7 @@ export function MobileTopBar({
         </Link>
         <div className="flex items-center gap-1">
           {extra}
-          {signedIn && (
+          {signedIn ? (
             <Link
               to="/app/notifications"
               aria-label={`${t("Notifications")}, ${unread} unread`}
@@ -112,6 +111,15 @@ export function MobileTopBar({
                   {unread > 99 ? "99+" : unread}
                 </span>
               )}
+            </Link>
+          ) : (
+            <Link
+              to="/auth"
+              search={{ returnTo: "/app" }}
+              aria-label={t("Notifications")}
+              className="grid size-11 place-items-center rounded-full"
+            >
+              <Bell className="size-5" />
             </Link>
           )}
           {onMenu && (
@@ -162,6 +170,93 @@ export function MobileTopBar({
   );
 }
 
+/** Wide version of the same top controls: brand, search, Concierge, Bookings, avatar. */
+export function DesktopBrowseBar({
+  signedIn,
+  onMenu,
+  onConcierge,
+  extra,
+}: {
+  signedIn: boolean;
+  onMenu?: () => void;
+  onConcierge?: () => void;
+  extra?: ReactNode;
+}) {
+  const { t } = useLocale();
+  const { dark, toggle } = useDarkState();
+  return (
+    <div className="mx-auto hidden max-w-7xl items-center gap-3 px-5 py-4 lg:flex">
+      <Link to={signedIn ? "/app" : "/"} aria-label="Encore home" className="shrink-0">
+        <Brand />
+      </Link>
+      <Link
+        to="/app/artists"
+        className={`${pill} h-12 min-w-0 flex-1 px-4 text-[15px] font-medium`}
+      >
+        <Search className="size-4 shrink-0" />
+        <span className="truncate">{t("Find talent for your event")}</span>
+      </Link>
+      {onConcierge && (
+        <button
+          type="button"
+          onClick={onConcierge}
+          className={`${pill} h-11 shrink-0 px-4 text-sm font-medium`}
+        >
+          <Feather className="size-4" />
+          {t("Concierge")}
+        </button>
+      )}
+      {signedIn ? (
+        <Link to="/app/bookings" className={`${pill} h-11 shrink-0 px-4 text-sm font-medium`}>
+          {t("Bookings")}
+        </Link>
+      ) : (
+        <Link
+          to="/auth"
+          search={{ returnTo: "/app/bookings" }}
+          className={`${pill} h-11 shrink-0 px-4 text-sm font-medium`}
+        >
+          {t("Bookings")}
+        </Link>
+      )}
+      {extra}
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={dark ? t("Use light theme") : t("Use dark theme")}
+        aria-pressed={dark}
+        className={`${pill} size-12 shrink-0 justify-center`}
+      >
+        {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+      </button>
+      {signedIn ? (
+        <Link to="/app/account" aria-label={t("Account")} className={avatar}>
+          <UserRound className="size-5" />
+        </Link>
+      ) : (
+        <Link
+          to="/auth"
+          search={{ returnTo: "/app" }}
+          aria-label={t("Sign in")}
+          className={avatar}
+        >
+          <UserRound className="size-5" />
+        </Link>
+      )}
+      {onMenu && (
+        <button
+          type="button"
+          onClick={onMenu}
+          aria-label={t("More")}
+          className="grid size-11 shrink-0 place-items-center rounded-full"
+        >
+          <Menu className="size-5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 const categories = [
   { key: "music", label: "Live music", icon: Music },
   { key: "dj", label: "DJs", icon: Disc3 },
@@ -176,7 +271,7 @@ export function MobileCategoryTabs() {
   return (
     <nav
       aria-label={t("Artist categories")}
-      className="encore-scroll-row -mx-5 mb-5 flex gap-6 overflow-x-auto border-b border-border px-5 lg:hidden"
+      className="encore-scroll-row -mx-5 mb-5 flex gap-6 overflow-x-auto border-b border-border px-5 lg:mx-0 lg:gap-10 lg:px-0"
     >
       <Link
         to="/app/artists"
@@ -224,9 +319,11 @@ export function MobileTabBar({
   const pathname = useLocation({ select: (l) => l.pathname });
   const tab = (item: TabItem) => {
     const active =
-      item.to === "/app"
-        ? pathname === "/app" || pathname === "/app/"
-        : pathname.startsWith(item.to);
+      item.to === "/" || item.to === "/app"
+        ? pathname === "/" || pathname === "/app" || pathname === "/app/"
+        : item.to === "/auth"
+          ? false
+          : pathname === item.to || pathname.startsWith(`${item.to}/`);
     const Icon = item.icon;
     return (
       <Link

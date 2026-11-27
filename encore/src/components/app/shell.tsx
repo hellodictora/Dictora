@@ -3,19 +3,16 @@ import { Link, Outlet, useNavigate, useLocation } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  Home,
   Music,
   CalendarDays,
   Briefcase,
   MessageSquare,
   UserRound,
   LogOut,
-  Feather,
   ClipboardList,
   ShieldCheck,
   ArrowUpRight,
   Heart,
-  Bell,
   Compass,
   Wallet,
   LifeBuoy,
@@ -28,9 +25,7 @@ import {
   PenLine,
   Sparkle,
 } from "lucide-react";
-import { MobileTopBar, MobileTabBar, MobileMoreSheet, MoreLink } from "./mobile-chrome";
-import { Button } from "@/components/ui/button";
-import { Brand } from "./brand";
+import { DesktopBrowseBar, MobileTopBar, MobileTabBar, MobileMoreSheet, MoreLink } from "./mobile-chrome";
 import { accountQuery } from "@/lib/app/queries";
 import { supabase } from "@/integrations/supabase/client";
 import type { AppRole } from "@/lib/app/schemas";
@@ -53,13 +48,6 @@ const RoleContext = createContext<{ role: AppRole; setRole: (role: AppRole) => v
   setRole: () => {},
 });
 export const useAppRole = () => useContext(RoleContext);
-const nav = [
-  { to: "/app", label: "Home", icon: Home },
-  { to: "/app/artists", label: "Artists", icon: Music },
-  { to: "/app/bookings", label: "Bookings", icon: CalendarDays },
-  { to: "/app/gigs", label: "Gigs", icon: Briefcase },
-  { to: "/app/messages", label: "Messages", icon: MessageSquare },
-] as const;
 export function AppShell() {
   const { data: account } = useSuspenseQuery(accountQuery());
   return (
@@ -147,28 +135,18 @@ function LocalizedAppShell() {
               unread={notificationData.unread}
               onMenu={() => setMoreOpen(true)}
             />
-            <div className="mx-auto hidden max-w-7xl items-center justify-between gap-4 px-5 py-4 lg:flex">
-              <Link to="/app" aria-label="Encore home">
-                <Brand />
-              </Link>
-              <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
-                {nav.map((item) => (
-                  <Button
-                    key={item.to}
-                    asChild
-                    variant={pathname === item.to ? "secondary" : "ghost"}
-                  >
-                    <Link to={item.to} aria-current={pathname === item.to ? "page" : undefined}>
-                      {t(item.label)}
-                    </Link>
-                  </Button>
-                ))}
-              </nav>
-              <div className="flex items-center gap-2">
-                {account.roles.length > 1 && (
+            <DesktopBrowseBar
+              signedIn
+              onMenu={() => setMoreOpen(true)}
+              onConcierge={() => {
+                setAiRole(role === "attorney" ? "ops" : role);
+                setAiOpen(true);
+              }}
+              extra={
+                account.roles.length > 1 ? (
                   <select
                     aria-label="Active role"
-                    className="max-w-28 rounded-md border border-input bg-background p-2 text-sm capitalize"
+                    className="h-11 max-w-28 rounded-full border border-input bg-background px-3 text-sm capitalize"
                     value={role}
                     onChange={(e) => {
                       const next = account.roles.find((r) => r === e.target.value);
@@ -181,142 +159,12 @@ function LocalizedAppShell() {
                       </option>
                     ))}
                   </select>
-                )}
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Account"
-                  title="Account"
-                  className="min-h-11 min-w-11"
-                >
-                  <Link to="/app/account">
-                    <UserRound />
-                  </Link>
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={signOut}
-                  aria-label="Sign out"
-                  title="Sign out"
-                  className="min-h-11 min-w-11"
-                >
-                  <LogOut />
-                </Button>
-              </div>
-            </div>
+                ) : undefined
+              }
+            />
           </header>
           <MobileRuntime />
           <AccountTelemetry userId={account.userId} />
-          <div className="mx-auto hidden max-w-7xl flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm lg:flex">
-            <span className="text-muted-foreground">
-              New Orleans <span aria-hidden="true">/</span>{" "}
-              <span className="capitalize">{role}</span>
-            </span>
-            <div className="flex flex-wrap gap-1">
-              <Button asChild size="sm" variant="ghost">
-                <Link to="/app/recruitment">
-                  {t(role === "ops" ? "Recruitment" : "Founding Artists")}
-                </Link>
-              </Button>
-              {role === "client" && (
-                <Button size="sm" variant="ghost" onClick={() => setPlanOpen(true)}>
-                  <ClipboardList />
-                  {t("Event checklist")}
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setAiRole(role === "attorney" ? "ops" : role);
-                  setAiOpen(true);
-                }}
-              >
-                <Feather />
-                Concierge
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label="NVIDIA connection status"
-                title="NVIDIA connection status"
-                onClick={() => setStatusOpen(true)}
-              >
-                <ShieldCheck />
-              </Button>
-              <Button asChild size="sm" variant="ghost">
-                <Link to="/">
-                  Canvas
-                  <ArrowUpRight />
-                </Link>
-              </Button>
-            </div>
-          </div>
-          <div className="mx-auto hidden max-w-7xl flex-wrap justify-end gap-2 px-5 lg:flex">
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/app/events">{t("Events & bundles")}</Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/app/support">{t("Event support")}</Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/app/payments">{t("Payments & wallet")}</Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/app/profit">
-                {t(role === "ops" ? "Revenue & partners" : "Plans & companies")}
-              </Link>
-            </Button>
-            {role === "artist" && (
-              <Button asChild variant="ghost" size="sm">
-                <Link to="/app/artist">{t("Artist workspace")}</Link>
-              </Button>
-            )}
-            {role === "ops" && (
-              <Button asChild variant="ghost" size="sm">
-                <Link to="/app/ops">{t("Operations")}</Link>
-              </Button>
-            )}
-            {role === "ops" && (
-              <Button asChild variant="ghost" size="sm">
-                <Link to="/app/health">{t("Health")}</Link>
-              </Button>
-            )}
-            {role === "attorney" && (
-              <Button asChild variant="ghost" size="sm">
-                <Link to="/app/contracts">{t("Assigned reviews")}</Link>
-              </Button>
-            )}
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/app/disputes">{t("Disputes")}</Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/app/wishlists">
-                <Heart />
-                {t("Wishlists")}
-              </Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/app/journal">{t("Journal")}</Link>
-            </Button>
-            {notificationData.isEditor && (
-              <Button asChild variant="ghost" size="sm">
-                <Link to="/app/journal-manage">{t("Editorial desk")}</Link>
-              </Button>
-            )}
-            <Button asChild variant="ghost" size="sm">
-              <Link
-                to="/app/notifications"
-                aria-label={`Notifications, ${notificationData.unread} unread`}
-              >
-                <Bell />
-                {notificationData.unread || ""}
-                <span className="sr-only">{t("Notifications")}</span>
-              </Link>
-            </Button>
-          </div>
           {logoutError && (
             <p role="alert" className="mx-auto max-w-7xl px-5 text-destructive">
               {logoutError}
@@ -459,7 +307,7 @@ function LocalizedAppShell() {
               <ShieldCheck className="size-5 text-muted-foreground" />
               {t("Concierge connection status")}
             </button>
-            <MoreLink to="/" icon={ArrowUpRight}>
+            <MoreLink to="/designs" icon={ArrowUpRight}>
               {t("Design canvas")}
             </MoreLink>
             <MoreLink to="/app/account" icon={UserRound}>

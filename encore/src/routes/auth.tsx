@@ -122,11 +122,11 @@ function Auth() {
   return (
     <div className="encore-theme encore-app min-h-dvh bg-background text-foreground">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
-        <Link to="/" aria-label="Encore design canvas">
+        <Link to="/" aria-label="Encore home">
           <Brand />
         </Link>
         <Button asChild variant="ghost">
-          <Link to="/">
+          <Link to="/designs">
             <ArrowLeft />
             Canvas
           </Link>

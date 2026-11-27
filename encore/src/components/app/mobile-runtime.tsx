@@ -122,37 +122,28 @@ export function MobileRuntime() {
       </div>
     );
   return (
-    <div className="mx-auto hidden max-w-7xl items-center justify-end gap-2 px-5 py-2 lg:flex">
+    <>
       {install && (
-        <Button
-          variant="outline"
-          onClick={async () => {
-            await install.prompt();
-            await install.userChoice;
-            setInstall(null);
-          }}
-        >
-          <Download />
-          Install Encore
-        </Button>
+        <div className="mx-auto flex max-w-7xl justify-end px-5 py-2">
+          <Button
+            variant="outline"
+            onClick={async () => {
+              await install.prompt();
+              await install.userChoice;
+              setInstall(null);
+            }}
+          >
+            <Download />
+            Install Encore
+          </Button>
+        </div>
       )}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="min-h-11 min-w-11"
-        aria-label="Refresh Encore"
-        title="Refresh Encore"
-        disabled={busy}
-        onClick={() => void refresh()}
-      >
-        <RefreshCw className={busy ? "animate-spin" : ""} />
-      </Button>
       {error && (
-        <p role="status" className="text-sm">
+        <p role="status" className="px-5 text-sm">
           {error}
         </p>
       )}
-      <span className="sr-only">{path}</span>
-    </div>
+      <span className="sr-only">{busy ? "Refreshing" : path}</span>
+    </>
   );
 }

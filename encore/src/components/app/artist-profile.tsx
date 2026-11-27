@@ -53,6 +53,33 @@ export function ArtistProfile({
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   return (
     <>
+      <div className="relative -mx-5 mb-5 sm:mx-0">
+        <img
+          src={images[photo] || mediaSource(artist.media)}
+          alt={`${artist.stage_name} gallery image ${photo + 1}`}
+          className="aspect-[4/3] max-h-[560px] w-full object-cover sm:aspect-[16/9] sm:rounded-md"
+        />
+        {images.length > 1 && (
+          <div className="absolute bottom-4 right-4 flex gap-2">
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label={t("Previous photo")}
+              onClick={() => setPhoto((i) => (i + images.length - 1) % images.length)}
+            >
+              <ChevronLeft />
+            </Button>
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label={t("Next photo")}
+              onClick={() => setPhoto((i) => (i + 1) % images.length)}
+            >
+              <ChevronRight />
+            </Button>
+          </div>
+        )}
+      </div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Button asChild variant="link" className="px-0">
           <Link to="/app/artists">{t("← All artists")}</Link>
@@ -111,33 +138,6 @@ export function ArtistProfile({
           </span>
         </div>
       </header>
-      <div className="relative -mx-5 mb-8 sm:mx-0 sm:mb-10">
-        <img
-          src={images[photo] || mediaSource(artist.media)}
-          alt={`${artist.stage_name} gallery image ${photo + 1}`}
-          className="aspect-[4/3] max-h-[560px] w-full object-cover sm:aspect-[16/9] sm:rounded-md"
-        />
-        {images.length > 1 && (
-          <div className="absolute bottom-4 right-4 flex gap-2">
-            <Button
-              variant="secondary"
-              size="icon"
-              aria-label={t("Previous photo")}
-              onClick={() => setPhoto((i) => (i + images.length - 1) % images.length)}
-            >
-              <ChevronLeft />
-            </Button>
-            <Button
-              variant="secondary"
-              size="icon"
-              aria-label={t("Next photo")}
-              onClick={() => setPhoto((i) => (i + 1) % images.length)}
-            >
-              <ChevronRight />
-            </Button>
-          </div>
-        )}
-      </div>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div>
           <section className="border-b border-border pb-8">
