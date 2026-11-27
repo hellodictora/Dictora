@@ -1,0 +1,1 @@
+REVOKE ALL ON public.app_user_connections,public.encore_phone_contacts FROM anon,authenticated; GRANT ALL ON public.app_user_connections,public.encore_phone_contacts TO service_role; REVOKE ALL ON public.encore_event_day_updates FROM anon,authenticated; GRANT SELECT ON public.encore_event_day_updates TO authenticated; GRANT ALL ON public.encore_event_day_updates TO service_role;

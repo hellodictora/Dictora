@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+<style id="responsive-patch">
+@media (max-width:1240px){
+  [style*="width: 1180px"]{width:100% !important;box-sizing:border-box}
+}
+@media (max-width:900px){
+  [style*="grid-template-columns: 250px"]{grid-template-columns:1fr !important}
+}</style>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFEBE3;font-family:Inter,system-ui,sans-serif;color:#14202E}
+a{color:#14202E}a:hover{color:#8A6D35}
+.nsb::-webkit-scrollbar{display:none}
+@keyframes en-pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:32px;box-sizing:border-box;overflow:visible">
+<div style="width:1180px;height:820px;flex:none;transform:scale(min(1, (100vw - 64px) / 1180));transform-origin:top center;margin-bottom:calc((min(1, (100vw - 64px) / 1180) - 1) * 820px);border-radius:38px;background:#0b0f14;padding:18px;box-sizing:border-box;box-shadow:0 40px 120px rgba(20,32,46,.4)">
+<div style="width:100%;height:100%;border-radius:24px;overflow:hidden;background:#FBF9F5;display:grid;grid-template-columns:250px minmax(0,1fr) 330px;position:relative">
+  <aside style="border-right:1px solid rgba(20,32,46,.1);display:flex;flex-direction:column;min-height:0">
+    <div style="padding:22px 18px 12px;display:flex;align-items:center;gap:10px"><img src="assets/brand/encore-mark-ink.svg" alt="" style="width:26px;height:26px"><div><div style="font-family:'DM Serif Display',Georgia,serif;font-size:18px;line-height:1">Encore</div><div style="font-size:10px;color:#8A6D35;letter-spacing:.1em;text-transform:uppercase;margin-top:2px">Planner seat · Maison</div></div></div>
+    <div style="padding:16px 18px 6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8A6D35;font-weight:600">Clients</div>
+    <div class="nsb" style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:0 10px 12px;display:flex;flex-direction:column;gap:2px">
+      <sc-for list="{{ clients }}" as="c" hint-placeholder-count="5"><button onClick="{{ c.pick }}" style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:0;background:{{ c.bg }};cursor:pointer;font-family:inherit;color:#14202E;text-align:left"><span style="width:34px;height:34px;border-radius:999px;background:{{ c.avBg }};color:{{ c.avFg }};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0">{{ c.initials }}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.name }}</span><span style="display:block;font-size:11px;color:#5d6470;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.sub }}</span></span><span style="width:8px;height:8px;border-radius:999px;background:{{ c.dot }}"></span></button></sc-for>
+    </div>
+    <div style="padding:12px;border-top:1px solid rgba(20,32,46,.1)"><button onClick="{{ invite }}" style="width:100%;height:40px;border-radius:12px;border:1px solid #14202E;background:none;font-size:13px;font-weight:600;color:#14202E;cursor:pointer;font-family:inherit">Invite a client</button></div>
+  </aside>
+
+  <main style="display:flex;flex-direction:column;min-height:0">
+    <header style="padding:22px 24px 12px;display:flex;align-items:flex-end;gap:14px;border-bottom:1px solid rgba(20,32,46,.1)">
+      <div style="flex:1;min-width:0"><div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8A6D35;font-weight:600">{{ ev.kicker }}</div><div style="font-family:'DM Serif Display',Georgia,serif;font-size:28px;line-height:1.05;margin-top:4px">{{ ev.title }}</div></div>
+      <div style="display:flex;gap:4px;padding:3px;border-radius:999px;background:#EFEBE3"><sc-for list="{{ views }}" as="v" hint-placeholder-count="3"><button onClick="{{ v.pick }}" style="height:30px;padding:0 14px;border-radius:999px;border:0;background:{{ v.bg }};color:#14202E;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;box-shadow:{{ v.shadow }}">{{ v.label }}</button></sc-for></div>
+    </header>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px 24px 0"><sc-for list="{{ ev.kpis }}" as="k" hint-placeholder-count="4"><div style="padding:12px;border-radius:14px;background:#fff;border:1px solid rgba(20,32,46,.12)"><div style="font-family:'DM Serif Display',Georgia,serif;font-size:20px;line-height:1">{{ k.v }}</div><div style="font-size:11px;color:#5d6470;margin-top:5px">{{ k.l }}</div></div></sc-for></div>
+    <sc-if value="{{ isShortlist }}" hint-placeholder-val="{{ true }}">
+    <div class="nsb" style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:16px 24px 24px">
+      <sc-for list="{{ needs }}" as="n" hint-placeholder-count="3">
+        <div style="margin-bottom:18px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><span style="font-family:'DM Serif Display',Georgia,serif;font-size:18px">{{ n.label }}</span><span style="font-size:12px;color:#5d6470">{{ n.sub }}</span></div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+            <sc-for list="{{ n.acts }}" as="a" hint-placeholder-count="3">
+              <div style="border-radius:14px;background:#fff;border:{{ a.border }};overflow:hidden">
+                <div style="display:flex;gap:10px;padding:10px"><span style="width:56px;height:56px;border-radius:10px;flex-shrink:0;display:block;background:#EFEBE3 url({{ a.bg }}) center top / cover no-repeat"></span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ a.name }}</div><div style="font-size:11px;color:#5d6470;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ a.line }}</div><div style="font-size:12px;margin-top:4px"><b>{{ a.price }}</b> <span style="color:#5d6470">· ★ {{ a.rating }}</span></div></div></div>
+                <div style="display:flex;align-items:center;gap:6px;padding:0 10px 10px;flex-wrap:wrap"><span style="display:flex;flex-shrink:0"><sc-for list="{{ a.voters }}" as="v" hint-placeholder-count="0"><span title="{{ v.name }}" style="width:20px;height:20px;border-radius:999px;border:2px solid #fff;margin-right:-6px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;background:{{ v.bg }};color:{{ v.fg }}">{{ v.i }}</span></sc-for></span><span style="flex:1;font-size:11px;color:#5d6470;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ a.voteLine }}</span><button onClick="{{ a.hold }}" style="height:28px;padding:0 10px;border-radius:999px;border:1px solid {{ a.holdBorder }};background:{{ a.holdBg }};color:{{ a.holdFg }};font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;margin-left:auto">{{ a.holdLabel }}</button></div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+    </sc-if>
+    <sc-if value="{{ isBudget }}" hint-placeholder-val="{{ false }}">
+    <div class="nsb" style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:16px 24px 24px">
+      <div style="border-radius:16px;background:#fff;border:1px solid rgba(20,32,46,.12);overflow:hidden">
+        <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 100px 100px 120px;gap:12px;padding:10px 16px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#5d6470;border-bottom:1px solid rgba(20,32,46,.08)"><span>Line</span><span>Vendor</span><span style="text-align:right">Budget</span><span style="text-align:right">Quoted</span><span style="text-align:right">State</span></div>
+        <sc-for list="{{ budget.rows }}" as="r" hint-placeholder-count="6"><div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 100px 100px 120px;gap:12px;padding:12px 16px;border-bottom:1px solid rgba(20,32,46,.06);font-size:13px;align-items:center"><span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.line }}</span><span style="color:#5d6470;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.vendor }}</span><span style="text-align:right;font-variant-numeric:tabular-nums">{{ r.budget }}</span><span style="text-align:right;font-variant-numeric:tabular-nums;color:{{ r.qColor }}">{{ r.quoted }}</span><span style="justify-self:end;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;background:{{ r.pillBg }};color:{{ r.pillFg }}">{{ r.pill }}</span></div></sc-for>
+        <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 100px 100px 120px;gap:12px;padding:14px 16px;font-size:14px;font-weight:600;background:#FBF9F5"><span>Total · Encore fee 7% on signed lines</span><span></span><span style="text-align:right">{{ budget.totalBudget }}</span><span style="text-align:right">{{ budget.totalQuoted }}</span><span style="text-align:right;color:{{ budget.deltaColor }}">{{ budget.delta }}</span></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:14px"><button onClick="{{ budget.approve }}" style="height:44px;padding:0 18px;border-radius:12px;border:0;background:#14202E;color:#F4F1EA;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">Send to client for approval</button><button onClick="{{ budget.export }}" style="height:44px;padding:0 18px;border-radius:12px;border:1px solid rgba(20,32,46,.25);background:none;font-size:14px;font-weight:600;color:#14202E;cursor:pointer;font-family:inherit">Export budget PDF</button></div>
+    </div>
+    </sc-if>
+    <sc-if value="{{ isTimeline }}" hint-placeholder-val="{{ false }}">
+    <div class="nsb" style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:16px 24px 24px">
+      <div style="display:flex;flex-direction:column">
+        <sc-for list="{{ timeline }}" as="t" hint-placeholder-count="8"><div style="display:grid;grid-template-columns:80px 1fr;gap:16px;padding:10px 0;border-bottom:1px solid rgba(20,32,46,.08);font-size:13px"><span style="font-variant-numeric:tabular-nums;color:#5d6470;font-weight:600">{{ t.t }}</span><div style="display:flex;align-items:center;gap:10px"><span style="width:8px;height:8px;border-radius:999px;background:{{ t.dot }};flex-shrink:0"></span><span style="flex:1">{{ t.what }}</span><span style="font-size:11px;color:#5d6470">{{ t.who }}</span></div></div></sc-for>
+      </div>
+    </div>
+    </sc-if>
+  </main>
+
+  <aside style="border-left:1px solid rgba(20,32,46,.1);display:flex;flex-direction:column;min-height:0;background:#fff">
+    <div style="padding:22px 18px 10px;display:flex;justify-content:space-between;align-items:baseline"><span style="font-family:'DM Serif Display',Georgia,serif;font-size:18px">{{ cal.title }}</span><span style="font-size:11px;color:#5d6470">{{ cal.sub }}</span></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:0 18px;text-align:center;font-size:10px;color:#5d6470"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:4px 18px 0"><sc-for list="{{ cal.days }}" as="d" hint-placeholder-count="35"><button onClick="{{ d.pick }}" style="aspect-ratio:1;border-radius:9px;border:1px solid {{ d.border }};background:{{ d.bg }};color:{{ d.color }};font-size:12px;font-weight:{{ d.weight }};cursor:pointer;font-family:inherit;visibility:{{ d.vis }};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">{{ d.n }}<span style="display:flex;gap:2px"><sc-for list="{{ d.marks }}" as="m" hint-placeholder-count="0"><span style="width:4px;height:4px;border-radius:999px;background:{{ m }}"></span></sc-for></span></button></sc-for></div>
+    <div style="padding:12px 18px 0;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8A6D35;font-weight:600">{{ cal.dayTitle }}</div>
+    <div class="nsb" style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:8px 18px 18px;display:flex;flex-direction:column;gap:8px">
+      <sc-for list="{{ cal.dayItems }}" as="i" hint-placeholder-count="2"><div style="display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:#FBF9F5;border:1px solid rgba(20,32,46,.1)"><span style="width:36px;height:36px;border-radius:9px;flex-shrink:0;display:block;background:#EFEBE3 url({{ i.bg }}) center top / cover no-repeat"></span><span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ i.title }}</span><span style="display:block;font-size:11px;color:#5d6470">{{ i.sub }}</span></span><span style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:999px;background:{{ i.bg2 }};color:{{ i.fg2 }}">{{ i.pill }}</span></div></sc-for>
+      <sc-if value="{{ cal.empty }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#5d6470;padding:10px 0">Nothing on this day. Drag a shortlisted act here to hold the date.</div></sc-if>
+    </div>
+  </aside>
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div role="status" style="position:absolute;left:50%;bottom:20px;transform:translateX(-50%);padding:10px 16px;border-radius:999px;background:#14202E;color:#F4F1EA;font-size:12px;font-weight:500;box-shadow:0 8px 24px rgba(20,32,46,.3);animation:en-pop .25s ease both;white-space:nowrap">{{ toastMsg }}</div></sc-if>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { client: 0, view: 'shortlist', day: 14, holds: { velvet: 1 }, toastMsg: '' };
+  toast(m) { clearTimeout(this._t); this.setState({ toastMsg: m }); this._t = setTimeout(() => this.setState({ toastMsg: '' }), 2400); }
+  renderVals() {
+    const S = this.state, ink = '#14202E', mute = '#5d6470', brass = '#C8A96A';
+    const fmt = n => '$' + Math.round(n).toLocaleString('en-US'); const P = id => '"assets/photos/' + id + '.jpg"';
+    const CL = [['Dana & Marcus', 'Anniversary · Nov 14 · 120', 'DM', ink, '#F4F1EA', '#2f6b48'], ['Grace Kim', 'Wedding · Nov 28 · 140', 'GK', '#F1E7D3', '#6b5427', brass], ['Ochsner Health', 'Holiday party · Dec 12 · 300', 'OH', '#DDEADF', '#2f6b48', 'transparent'], ['Priya Shah', 'Engagement · Dec 5 · 60', 'PS', '#EFEBE3', ink, 'transparent'], ['Ken Ito', 'Product launch · Nov 19 · 200', 'KI', '#F2DFD8', '#8a3b2a', brass]];
+    const clients = CL.map(([name, sub, initials, avBg, avFg, dot], i) => ({ name, sub, initials, avBg, avFg, dot, bg: S.client === i ? '#EFEBE3' : 'transparent', pick: () => this.setState({ client: i }) }));
+    const c = CL[S.client];
+    const ev = { kicker: c[1], title: c[0], kpis: [{ v: '3 of 5', l: 'needs covered' }, { v: fmt(14200), l: 'budget' }, { v: fmt(13480), l: 'quoted' }, { v: '2', l: 'awaiting client OK' }] };
+    const views = [['shortlist', 'Shortlist'], ['budget', 'Budget'], ['timeline', 'Timeline']].map(([id, label]) => ({ label, bg: S.view === id ? '#fff' : 'transparent', shadow: S.view === id ? '0 1px 3px rgba(20,32,46,.12)' : 'none', pick: () => this.setState({ view: id }) }));
+    const V = [['Dana', ink, '#F4F1EA'], ['Marcus', '#EFEBE3', ink], ['Priya', '#F1E7D3', '#6b5427'], ['Ava', '#DDEADF', '#2f6b48']];
+    const voters = n => V.slice(0, n).map(([name, bg, fg]) => ({ name, bg, fg, i: name[0] }));
+    const mk = (id, name, line, price, rating, votes) => { const held = !!S.holds[id]; return { bg: P(id), name, line, price, rating, voters: voters(votes), voteLine: votes ? votes + (votes === 1 ? ' vote' : ' votes') : 'No votes yet', border: held ? '2px solid ' + ink : '1px solid rgba(20,32,46,.12)', holdLabel: held ? 'Held · Nov 14' : 'Hold date', holdBorder: held ? ink : 'rgba(20,32,46,.25)', holdBg: held ? ink : 'transparent', holdFg: held ? '#F4F1EA' : ink, hold: () => { this.setState(s => { const h = { ...s.holds }; if (h[id]) delete h[id]; else h[id] = 1; return { holds: h }; }); this.toast(held ? 'Hold released.' : name + ' held for Nov 14 · 48h · no charge.'); } }; };
+    const needs = [{ label: 'Live band', sub: '3 shortlisted · client leaning Velvet Hours', acts: [mk('velvet', 'The Velvet Hours', 'Band · 5 pieces · Marigny', fmt(3480), '4.98', 3), mk('pierre', 'Pierre Dubois Trio', 'Jazz trio · French Quarter', fmt(2616), '4.95', 1), mk('brass', 'Second Line Society', 'Brass band · Tremé', fmt(1962), '4.97', 2)] },
+      { label: 'Bar', sub: '2 shortlisted', acts: [mk('barlab', 'Bar Lab', 'Craft bar · Bywater', fmt(3120), '4.96', 2), mk('mobilebar', 'Tin Can Alley', 'Airstream bar · Bywater', fmt(1962), '4.90', 1)] },
+      { label: 'Chef', sub: '2 shortlisted · per guest', acts: [mk('ana', 'Chef Ana Ruiz', 'Five courses · Uptown', fmt(11280), '4.97', 2), mk('oyster', 'Gulf Oyster Co.', 'Raw bar · Bywater', fmt(4560), '4.93', 0)] }];
+    const BR = [['Live band', 'The Velvet Hours', 3600, 3480, 'Held', 'warn'], ['Bar', 'Bar Lab', 3000, 3120, 'Signed', 'ok'], ['Chef · 120 covers', 'Chef Ana Ruiz', 6000, 11280, 'Over · client OK?', 'bad'], ['Sax · cocktail hour', 'Malik Sterling', 900, 980, 'Signed', 'ok'], ['Florals', 'Petal & Vine', 2800, 0, 'Not quoted', 'neu'], ['Valet', 'Crescent Valet', 1100, 1080, 'Quoted', 'warn']];
+    const TONE = { ok: ['#DDEADF', '#2f6b48'], warn: ['#F1E7D3', '#6b5427'], bad: ['#F2DFD8', '#8a3b2a'], neu: ['#EFEBE3', mute] };
+    const tb = BR.reduce((s, r) => s + r[2], 0), tq = BR.reduce((s, r) => s + r[3], 0);
+    const budget = { rows: BR.map(([line, vendor, b, q, pill, tone]) => ({ line, vendor, budget: fmt(b), quoted: q ? fmt(q) : '—', qColor: q > b ? '#8a3b2a' : ink, pill, pillBg: TONE[tone][0], pillFg: TONE[tone][1] })), totalBudget: fmt(tb), totalQuoted: fmt(tq), delta: (tq > tb ? '+' : '−') + fmt(Math.abs(tq - tb)), deltaColor: tq > tb ? '#8a3b2a' : '#2f6b48', approve: () => this.toast('Sent to Dana · she approves lines in the app; signed lines invoice at Net-30.'), export: () => this.toast('Budget PDF · with vendor contracts attached') };
+    const timeline = [['4:00 PM', 'Chef Ana load-in · kitchen', 'Ana', brass], ['5:30 PM', 'Band load-in · Chartres dock', 'Velvet Hours', brass], ['6:00 PM', 'Soundcheck · closed', 'Velvet Hours', ink], ['6:30 PM', 'Doors · Bar Lab opens', 'Bar Lab', ink], ['7:00 PM', 'Cocktails · Malik on the terrace', 'Malik', ink], ['7:45 PM', 'Dinner · first course', 'Ana', ink], ['8:45 PM', 'First dance', 'Velvet Hours', brass], ['11:30 PM', 'Last song · valet from 10:45', 'Crescent Valet', mute]].map(([t, what, who, dot]) => ({ t, what, who, dot }));
+    const marks = { 12: [ink], 14: [ink, brass, brass], 19: [brass], 20: ['#8a3b2a'], 28: [ink, brass], 5: [brass] };
+    const days = []; for (let i = 0; i < 35; i++) { const n = i; const vis = n >= 1 && n <= 30 ? 'visible' : 'hidden'; const on = S.day === n; days.push({ n: vis === 'visible' ? n : '', vis, border: on ? ink : 'rgba(20,32,46,.1)', bg: on ? ink : marks[n] ? '#FBF9F5' : '#fff', color: on ? '#F4F1EA' : ink, weight: marks[n] ? 600 : 400, marks: on ? [] : (marks[n] || []), pick: () => this.setState({ day: n }) }); }
+    const DAY = { 14: [['velvet', 'The Velvet Hours · held', 'Dana & Marcus · 5:30 load-in', 'Held', '#F1E7D3', '#6b5427'], ['barlab', 'Bar Lab · signed', 'Dana & Marcus · 6:30 doors', 'Signed', '#DDEADF', '#2f6b48'], ['ana', 'Chef Ana Ruiz · deposit', 'Dana & Marcus · 4:00 load-in', 'Deposit', '#DDEADF', '#2f6b48']], 12: [['tasha', 'Tasha Monroe · signed', 'Ben Ross · corporate dinner', 'Signed', '#DDEADF', '#2f6b48']], 19: [['darius', 'Darius Fontenot · quoted', 'Ken Ito · launch · drone', 'Quoted', '#F1E7D3', '#6b5427']], 20: [['nia', 'Blocked · personal', 'No bookings', 'Blocked', '#F2DFD8', '#8a3b2a']], 28: [['pierre', 'Pierre Dubois Trio · deposit', 'Grace Kim · wedding', 'Deposit', '#DDEADF', '#2f6b48'], ['petals', 'Petal & Vine · quoted', 'Grace Kim · ceremony florals', 'Quoted', '#F1E7D3', '#6b5427']], 5: [['magic', 'Julien Beaumont · requested', 'Priya Shah · engagement', 'Requested', '#F1E7D3', '#6b5427']] };
+    const items = (DAY[S.day] || []).map(([id, title, sub, pill, bg2, fg2]) => ({ bg: P(id), title, sub, pill, bg2, fg2 }));
+    const cal = { title: 'November 2026', sub: 'All clients · tap a day', days, dayTitle: 'Nov ' + S.day + ' · ' + items.length + (items.length === 1 ? ' item' : ' items'), dayItems: items, empty: !items.length };
+    return { clients, ev, views, isShortlist: S.view === 'shortlist', isBudget: S.view === 'budget', isTimeline: S.view === 'timeline', needs, budget, timeline, cal, invite: () => this.toast('Client invite sent · they get shared shortlists and approve lines in the app.'), hasToast: !!S.toastMsg, toastMsg: S.toastMsg };
+  }
+}
+</script>
+</body>
+</html>

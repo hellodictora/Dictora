@@ -1,0 +1,13 @@
+CREATE OR REPLACE FUNCTION private.encore_create_contract(_booking uuid,_actor uuid) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,private AS $$ DECLARE b public.bookings; a public.artists; p public.pricing_policy; c public.contracts; rid uuid; tv integer; template text; terms jsonb; ready boolean; draft_body text; BEGIN
+ SELECT * INTO b FROM public.bookings WHERE id=_booking FOR UPDATE; SELECT * INTO a FROM public.artists WHERE id=b.artist_id;
+ IF b.id IS NULL OR b.status NOT IN ('accepted','contract_pending','attorney_review') THEN RAISE EXCEPTION 'Accepted booking required'; END IF;
+ SELECT * INTO c FROM public.contracts WHERE booking_id=b.id FOR UPDATE; IF c.id IS NOT NULL THEN RETURN c.id; END IF;
+ SELECT * INTO p FROM public.pricing_policy WHERE id=true; SELECT t.version,t.body INTO tv,template FROM public.contract_templates t ORDER BY t.version DESC LIMIT 1;
+ ready:=coalesce(p.confirmed AND p.fee_percent IS NOT NULL AND p.flat_fee IS NOT NULL AND p.tax_percent IS NOT NULL AND p.attorney_fee IS NOT NULL AND p.deposit_percent IS NOT NULL AND p.travel_rule IS NOT NULL AND p.cancellation IS NOT NULL AND p.rider IS NOT NULL AND p.liability IS NOT NULL AND template IS NOT NULL AND a.user_id IS NOT NULL,false);
+ IF p.attorney_fee IS NOT NULL THEN IF p.attorney_fee>b.artist_rate THEN RAISE EXCEPTION 'Attorney deduction exceeds artist rate'; END IF; UPDATE public.bookings SET attorney_fee=p.attorney_fee WHERE id=b.id; END IF;
+ terms:=jsonb_build_object('client',b.client_id,'artist',a.stage_name,'artistAccount',a.user_id,'date',b.event_date,'venue',b.venue,'package',(SELECT name FROM public.packages WHERE id=b.package_id),'artistRate',b.artist_rate,'encoreFee',b.encore_fee,'tax',b.tax,'travel',b.travel,'total',b.total,'attorneyDeduction',p.attorney_fee,'depositPercent',p.deposit_percent,'cancellation',p.cancellation,'rider',p.rider,'liability',p.liability,'pricingConfirmed',p.confirmed);
+ draft_body:=coalesce(template,'DRAFT — Terms pending ops confirmation. Attorney review required.')||E'\n\nBOOKING TERMS\n'||jsonb_pretty(terms);
+ INSERT INTO public.contracts(booking_id,terms_ready,template_version) VALUES(b.id,ready,coalesce(tv,1)) RETURNING id INTO rid;
+ INSERT INTO public.contract_versions(contract_id,version,body,created_by,terms) VALUES(rid,1,draft_body,_actor,terms);
+ IF b.status='accepted' THEN UPDATE public.bookings SET status='contract_pending' WHERE id=b.id; END IF;
+ INSERT INTO public.audit_log(actor_id,action,entity_type,entity_id) VALUES(_actor,'contract_created','contract',rid); RETURN rid; END $$;

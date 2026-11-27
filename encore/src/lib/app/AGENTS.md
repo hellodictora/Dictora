@@ -1,0 +1,15 @@
+- Profit event requests atomically reuse marketplace operations per artist to preserve separate contracts, availability locks and immutable accepted prices.
+- Company access requires accepted invitations; Pro entitlements remain service-only and public placement exposes only eligible artist IDs.
+- Mask contact before message notifications at database writes; retain detection categories only and mask historical reads until paid status.
+- Separate client fees, artist deductions and full legal remittance; never include legal fees in Encore revenue or VIP perks in client prices.
+- Persist pricing policy snapshots per booking; show known provisional amounts while unsettled charges block acceptance/signing, and never recalculate accepted prices.
+- Daily reminders use a managed authenticated callback and recipient preferences; Pro monthly analytics checks active entitlements in the database.
+- Founding recruitment reuses verification decisions with locked slots and limited-use invitations; public cohort projections expose no applicant contact details, and nullable time-bound fee reductions preserve accepted snapshots.
+- Mobile adapters remain SSR-safe and share existing authenticated workflows; closure uses an auth tombstone and restrictive closed-account policies to preserve transaction evidence while denying old tokens.
+- Public uploaded images use a no-store delivery route that checks current attachment/publication with anonymous RLS on every read, never exposing reusable signed storage tokens; withdrawing a record denies subsequent reads without deleting private originals.
+- Integration preferences are account-scoped; secret calendar feed handles are hashed and service-only, with participant-only minimal events and rotation/revocation. External player frames use validated exact hosts/IDs and explicit load consent, never arbitrary embed HTML.
+- Per-user connector callbacks return only one-time codes to the originating popup; authenticated exchange encrypts handles in service-only storage. SMS STOP requires provider signature verification against an explicit external URL; gateway keys never substitute for the webhook auth token.
+- Signed operational amendments advance contract versions without regressing booking status or changing financial snapshots; activate dates and reservations only after fresh attorney review and both current-version signatures.
+- Cancellation credits/refunds are pending-settlement records, not spendable funds; replacements retain separate quotes/contracts and never silently cancel the original.
+- Account scores refresh only from active reviewed evidence; appeals and sanctions use audited ops-reviewed operations, never financial effects.
+- Payment readiness records are inactive structures until processor enablement; no fabricated payments, saved methods or payouts.

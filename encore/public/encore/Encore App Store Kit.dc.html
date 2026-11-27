@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+<style id="contrast-patch">
+/* WCAG contrast: brass text darkened on light surfaces, kept light on ink panels */
+[style*="color: rgb(138, 109, 53)"]{color:#6B5426 !important}
+[style*="background: rgb(20, 32, 46)"] [style*="color: rgb(138, 109, 53)"]{color:#C8A96A !important}
+[style*="color: rgb(200, 169, 106)"]{color:#6B5426 !important}
+[style*="background: rgb(20, 32, 46)"] [style*="color: rgb(200, 169, 106)"]{color:#C8A96A !important}
+</style>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EFEBE3;font-family:Inter,system-ui,sans-serif;color:#14202E}
+a{color:#14202E}a:hover{color:#8A6D35}
+@keyframes en-orb{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(200,169,106,.45)}50%{transform:scale(1.06);box-shadow:0 0 0 6px rgba(200,169,106,0)}}
+</style>
+</helmet>
+<div style="padding:48px 56px 96px;display:flex;flex-direction:column;gap:48px">
+  <header style="border-bottom:1px solid rgba(20,32,46,.15);padding-bottom:24px"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8A6D35;font-weight:600">Encore · App Store</div><h1 style="margin:6px 0 0;font-family:'DM Serif Display',Georgia,serif;font-size:44px;line-height:1;font-weight:400">Listing kit</h1><p style="margin:10px 0 0;font-size:15px;color:#5d6470;max-width:640px;line-height:1.5">Ten screenshots at 6.7" (1290×2796, shown at 0.25×), the icon, the preview-video storyboard, and the store copy. Each screenshot is one claim; the first three carry the listing.</p></header>
+
+  <section>
+    <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8A6D35;font-weight:600;margin-bottom:14px">Screenshots · iPhone 6.7"</div>
+    <div style="display:flex;gap:18px;overflow-x:auto;padding-bottom:12px">
+      <sc-for list="{{ shots }}" as="s" hint-placeholder-count="10">
+        <div style="flex:none;width:322px;height:699px;border-radius:28px;background:{{ s.bg }};color:{{ s.fg }};position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(20,32,46,.2)">
+          <div style="position:absolute;left:24px;right:24px;top:30px"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#C8A96A;font-weight:600">{{ s.n }}</div><div style="font-family:'DM Serif Display',Georgia,serif;font-size:30px;line-height:1.05;margin-top:8px;text-wrap:balance">{{ s.title }}</div><div style="font-size:13px;line-height:1.45;margin-top:8px;opacity:.85">{{ s.sub }}</div></div>
+          <div style="position:absolute;left:34px;right:34px;top:190px;bottom:-60px;border-radius:40px;background:#0b0f14;padding:10px;box-sizing:border-box;box-shadow:0 30px 60px rgba(0,0,0,.35)">
+            <div style="width:100%;height:100%;border-radius:32px;overflow:hidden;background:#FBF9F5;position:relative;color:#14202E">
+              <div style="position:absolute;top:8px;left:50%;transform:translateX(-50%);width:90px;height:26px;border-radius:16px;background:#0b0f14;z-index:3"></div>
+              <sc-if value="{{ s.isHero }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;background:#14202E url({{ s.img }}) center top / cover no-repeat"></div><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,32,46,0) 40%,rgba(20,32,46,.92) 100%)"></div><div style="position:absolute;left:16px;right:16px;bottom:22px;color:#F4F1EA"><div style="display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#C8A96A;font-weight:600"><span style="width:6px;height:6px;border-radius:999px;background:#C8A96A;animation:en-orb 1.8s ease-in-out infinite"></span>{{ s.heroKicker }}</div><div style="font-family:'DM Serif Display',Georgia,serif;font-size:24px;line-height:1.05;margin-top:4px">{{ s.heroTitle }}</div><div style="font-size:11px;opacity:.85;margin-top:3px">{{ s.heroSub }}</div><div style="margin-top:12px;height:40px;border-radius:10px;background:#F4F1EA;color:#14202E;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">{{ s.heroCta }}</div></div></sc-if>
+              <sc-if value="{{ s.isCard }}" hint-placeholder-val="{{ true }}"><div style="position:absolute;left:14px;right:14px;top:50px"><div style="font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#8A6D35;font-weight:600">{{ s.cardKicker }}</div><div style="font-family:'DM Serif Display',Georgia,serif;font-size:22px;line-height:1.05;margin-top:4px">{{ s.cardTitle }}</div><div style="margin-top:12px;display:flex;flex-direction:column;gap:8px"><sc-for list="{{ s.rows }}" as="r" hint-placeholder-count="0"><div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#fff;border:{{ r.border }}"><span style="width:34px;height:34px;border-radius:9px;flex-shrink:0;display:block;background:{{ r.swatch }}"></span><span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.t }}</span><span style="display:block;font-size:10px;color:#5d6470;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.s }}</span></span><span style="font-size:11px;font-weight:600;white-space:nowrap;color:{{ r.vc }}">{{ r.v }}</span></div></sc-for></div><sc-if value="{{ s.hasBig }}" hint-placeholder-val="{{ false }}"><div style="margin-top:14px;padding:14px;border-radius:14px;background:#14202E;color:#F4F1EA"><div style="font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#C8A96A;font-weight:600">{{ s.bigKicker }}</div><div style="font-family:'DM Serif Display',Georgia,serif;font-size:30px;line-height:1;margin-top:6px">{{ s.big }}</div><div style="font-size:10px;opacity:.8;margin-top:4px">{{ s.bigSub }}</div></div></sc-if></div></sc-if>
+            </div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;align-items:start">
+    <div style="background:#fff;border:1px solid rgba(20,32,46,.12);border-radius:16px;padding:22px"><div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8A6D35;font-weight:600">Icon</div><div style="display:flex;gap:18px;align-items:flex-end;margin-top:14px;flex-wrap:wrap"><div style="width:120px;height:120px;border-radius:27px;background:#14202E;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(20,32,46,.25)"><img src="assets/brand/encore-mark-brass.svg" alt="" style="width:68px;height:68px"></div><div style="width:60px;height:60px;border-radius:14px;background:#14202E;display:flex;align-items:center;justify-content:center"><img src="assets/brand/encore-mark-brass.svg" alt="" style="width:34px;height:34px"></div><div style="width:29px;height:29px;border-radius:7px;background:#14202E;display:flex;align-items:center;justify-content:center"><img src="assets/brand/encore-mark-brass.svg" alt="" style="width:16px;height:16px"></div><div style="width:120px;height:120px;border-radius:27px;background:#F4F1EA;border:1px solid rgba(20,32,46,.12);display:flex;align-items:center;justify-content:center"><img src="assets/brand/encore-mark-ink.svg" alt="" style="width:68px;height:68px"></div></div><div style="font-size:12px;color:#5d6470;margin-top:12px;line-height:1.5">Curtain Call mark in Brass on Ink (default) and Ink on Ivory (light alternate). No wordmark in the icon; no gradients.</div></div>
+    <div style="background:#fff;border:1px solid rgba(20,32,46,.12);border-radius:16px;padding:22px"><div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8A6D35;font-weight:600">Preview video · 30s storyboard</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><sc-for list="{{ video }}" as="v" hint-placeholder-count="6"><div style="display:flex;gap:12px;font-size:13px;line-height:1.45"><span style="width:52px;flex-shrink:0;font-variant-numeric:tabular-nums;color:#5d6470">{{ v.t }}</span><span style="flex:1">{{ v.what }}</span></div></sc-for></div><div style="font-size:12px;color:#5d6470;margin-top:12px;line-height:1.5">Cut from the walkthrough video (Encore Walkthrough Video.dc.html), portrait crop, captions burned in, no voice-over.</div></div>
+  </section>
+
+  <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;align-items:start">
+    <div style="background:#fff;border:1px solid rgba(20,32,46,.12);border-radius:16px;padding:22px;font-size:14px;line-height:1.55">
+      <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8A6D35;font-weight:600">Store copy</div>
+      <div style="margin-top:12px"><b>Name (30)</b><br>Encore: Book Live Talent</div>
+      <div style="margin-top:10px"><b>Subtitle (30)</b><br>DJs, bands, chefs, contracted</div>
+      <div style="margin-top:10px"><b>Promotional text (170)</b><br>Hear the act before you book, sign one contract for your state, and pay into escrow. Every price is all-in. Now live in New Orleans.</div>
+      <div style="margin-top:10px"><b>Keywords (100)</b><br><span style="font-family:ui-monospace,Menlo,monospace;font-size:12px">book band,hire dj,wedding band,party planner,private chef,bartender,event talent,live music,gigs,escrow</span></div>
+      <div style="margin-top:10px"><b>Category</b> Lifestyle · <b>Secondary</b> Music · <b>Age</b> 4+ (17+ for cabaret content gated in-app)</div>
+    </div>
+    <div style="background:#fff;border:1px solid rgba(20,32,46,.12);border-radius:16px;padding:22px;font-size:14px;line-height:1.6">
+      <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8A6D35;font-weight:600">Description</div>
+      <p style="margin:12px 0 0">Encore is where you book live talent for any night: DJs, bands, chefs, bartenders and mixologists, performers, cabaret, magicians, planners, florists, valet and the local businesses that make a party. Weddings, birthdays, launches, galas, a Tuesday.</p>
+      <p style="margin:10px 0 0"><b>Hear before you book.</b> Set clips and live stories from tonight’s shows.<br><b>One price, all in.</b> Artist fee, Encore fee and tax on one line, Saturday rates included.<br><b>A real contract.</b> Standard terms for your city and state; your attorney can redline one clause.<br><b>Money in escrow.</b> Deposits release 24 hours after the show. Split them with friends or a company card.<br><b>Someone answers.</b> Concierge replies in seconds; a person picks up when it matters.<br><b>The night runs itself.</b> Live itinerary, check-ins, and a router that repairs delays.</p>
+      <p style="margin:10px 0 0"><b>For artists:</b> no fee on your side, requests and bids in one place, payout the day after the show, and free tools: EPK, invoicing, calendar sync, tax docs.</p>
+      <p style="margin:10px 0 0;color:#5d6470;font-size:12px">What’s new (1.0): New Orleans launch. 112 verified acts across 15 categories. Instant book, split pay, Encore Score, Live Activities for event night.</p>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const ink = '#14202E', ivory = '#F4F1EA', brass = '#C8A96A', paper = '#FBF9F5', linen = '#EFEBE3';
+    const row = (t, s, v, swatch, sel, vc) => ({ t, s, v, swatch: swatch || linen, border: sel ? '2px solid ' + ink : '1px solid rgba(20,32,46,.12)', vc: vc || ink });
+    const shots = [
+      { n: '01', title: 'Hear them before you book.', sub: 'Set clips and live stories from tonight’s shows.', bg: ink, fg: ivory, isHero: true, isCard: false, img: '"assets/photos/velvet.jpg"', heroKicker: 'Playing tonight · Marigny', heroTitle: 'The Velvet Hours', heroSub: 'Band · 5 pieces · ★ 4.98 · from $2,400 all-in', heroCta: 'Play latest set' },
+      { n: '02', title: 'One price. All in.', sub: 'Artist fee, Encore fee and tax on one line, Saturday rate included.', bg: paper, fg: ink, isCard: true, cardKicker: 'Live quote', cardTitle: 'Dinner and dancing', rows: [row('Base package', '4 hours · 120 guests', '$2,400'), row('Saturday rate', 'Peak night · +12%', '+$288'), row('Vocalist', 'Add-on', '$500'), row('Encore fee · tax', 'Patron 9% · 9.45% on fee', '$292', null, false, '#5d6470')], hasBig: true, bigKicker: 'All-in', big: '$3,480', bigSub: 'Nothing else, ever' },
+      { n: '03', title: 'A real contract, for your state.', sub: 'Standard terms per city; your attorney redlines one clause.', bg: linen, fg: ink, isCard: true, cardKicker: 'Louisiana · v2026.3', cardTitle: 'Performance agreement', rows: [row('Governing law', 'Louisiana · Orleans Parish', '✓', ink), row('Cancellation', '100 / 50 / 0 by days out', '✓', ink), row('Sound and curfew', '10 PM Sun–Thu · 11 PM Fri–Sat', '✓', ink), row('E-signature', 'La. R.S. 9:2601', '✓', ink)], hasBig: true, bigKicker: 'Signature', big: 'Dana Reyes', bigSub: 'Typed and fingerprinted · SHA-256' },
+      { n: '04', title: 'Money sits in escrow.', sub: 'Released 24 hours after the last song. Split it with friends.', bg: ink, fg: ivory, isCard: true, cardKicker: 'Who’s paying', cardTitle: 'Deposit · $1,740', rows: [row('Dana (you)', 'Charged now · 40%', '$696', ink, true), row('Marcus', 'Pay link by text · 30%', '$522', '#F1E7D3'), row('Priya', 'Pay link by text · 30%', '$522', '#DDEADF')], hasBig: true, bigKicker: 'Held by Encore', big: '$1,740', bigSub: 'Releases Nov 15 unless you report a problem' },
+      { n: '05', title: 'Someone always answers.', sub: 'Concierge in seconds; a person in under a minute.', bg: paper, fg: ink, isCard: true, cardKicker: 'Concierge', cardTitle: 'Ask anything', rows: [row('Is my deposit safe?', 'Held in escrow until 24h after the show.', 'AI', brass), row('Talk to a person', 'Avery joined · nothing to repeat', 'Live', '#DDEADF'), row('Find a DJ for Saturday', '3 open · under budget', '3', ink)] },
+      { n: '06', title: 'The night runs itself.', sub: 'Live itinerary, check-ins, and a router that repairs delays.', bg: linen, fg: ink, isCard: true, cardKicker: 'Night in progress', cardTitle: 'Dana & Marcus · 7:21 PM', rows: [row('Bar Lab', 'Held on Canal · +25 min', 'Re-planned', '#F1E7D3', false, '#8A6D35'), row('Malik · sax', 'Moved 7:00 → 7:20', 'Acked', ink), row('The Velvet Hours', 'Soundcheck 4 of 4', 'On time', ink, false, '#2f6b48')], hasBig: true, bigKicker: 'First song in', big: '1:42', bigSub: '6 of 6 vendors acknowledged v4' },
+      { n: '07', title: 'Every kind of talent.', sub: '15 categories, 112 verified acts in New Orleans.', bg: ink, fg: ivory, isCard: true, cardKicker: 'Explore', cardTitle: 'Browse by category', rows: [row('DJs · Live music', 'Open format, jazz, brass, zydeco', '22', '#1F3A5F'), row('Chefs · Bar', 'Five courses, raw bar, mixologists', '17', '#2F6B48'), row('Shows · Cabaret · Magic', 'Aerial, burlesque, mentalists', '20', '#5B2A86'), row('Weddings · Flowers · Valet', 'Officiants, installs, trolleys', '20', '#8A6D35')] },
+      { n: '08', title: 'Verified, not just reviewed.', sub: 'An Encore Score built from contracted nights only.', bg: paper, fg: ink, isCard: true, cardKicker: 'Tasha Monroe', cardTitle: 'Encore Score', rows: [row('On time', '128 contracted nights', '97%', ink), row('Rebooked', 'Hosts who asked again', '41%', ink), row('Disputes', 'Resolved', '0', ink, false, '#2f6b48')], hasBig: true, bigKicker: 'Elite standing', big: '96', bigSub: 'Cannot be edited or bought' },
+      { n: '09', title: 'For artists: paid the day after.', sub: 'No fee on your side. Requests, counters and bids in one place.', bg: linen, fg: ink, isCard: true, cardKicker: 'Today · Tasha', cardTitle: 'Requests', rows: [row('Grace Kim · Wedding', 'Nov 28 · 140 guests · trio', '$1,800', '#F1E7D3', true), row('Open gig · Launch', 'Nov 19 · budget $2,600 · 3 bids', 'Bid', ink), row('Payout', 'Ben Ross · Nov 12', '$900', '#DDEADF', false, '#2f6b48')], hasBig: true, bigKicker: 'This month', big: '$4,500', bigSub: 'Guaranteed · residency + 2 nights' },
+      { n: '10', title: 'Book the night. We handle the rest.', sub: 'Now live in New Orleans. Austin, Nashville and Miami next.', bg: ink, fg: ivory, isHero: true, isCard: false, img: '"assets/media/lights.jpg"', heroKicker: 'Encore', heroTitle: 'The talent they’ll ask for.', heroSub: 'New Orleans · 112 verified acts', heroCta: 'Find talent' },
+    ];
+    const video = [['0–3s', 'Ink. The mark. “The talent they’ll ask for.”'], ['3–9s', 'Explore rails scroll; a set clip plays with sound.'], ['9–15s', 'Profile: guests climb to 120, Saturday rate applies, the all-in price updates.'], ['15–22s', 'Sign: typed signature, deposit splits three ways, “held in escrow.”'], ['22–28s', 'Event night: Live Activity countdown, a repair, soundcheck ticks.'], ['28–30s', '“Book the night. We handle the rest.” Download.']].map(([t, what]) => ({ t, what }));
+    return { shots, video };
+  }
+}
+</script>
+</body>
+</html>

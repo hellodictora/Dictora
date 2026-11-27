@@ -1,0 +1,1 @@
+DO $$ DECLARE s text;BEGIN SELECT pg_get_functiondef('private.encore_operations_execute(uuid,text)'::regprocedure) INTO s;s=replace(s,'SELECT values INTO p FROM public.encore_operations_policy WHERE id=true;','SELECT values INTO p FROM public.encore_operations_policy WHERE id=true;p=coalesce(p,''{}''::jsonb);');EXECUTE s;END $$;

@@ -1,0 +1,1 @@
+REVOKE ALL ON public.encore_calendar_sync,public.encore_calendar_blocks,public.encore_calendar_exports,public.encore_deletion_receipts FROM anon,authenticated; GRANT ALL ON public.encore_calendar_sync,public.encore_calendar_blocks,public.encore_calendar_exports,public.encore_deletion_receipts TO service_role;

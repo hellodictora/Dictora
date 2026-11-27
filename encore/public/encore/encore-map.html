@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#EDE9E0;font-family:Inter,system-ui,sans-serif}
+#map{position:absolute;inset:0}
+.leaflet-tile{filter:saturate(.2) contrast(.98)}
+.tiles-down #map{background:#EDE9E0 repeating-linear-gradient(45deg,rgba(20,32,46,.05) 0 2px,transparent 2px 14px)}
+.tiles-down .leaflet-tile-pane{opacity:0}
+.leaflet-control-attribution{font-size:9px;background:rgba(251,249,245,.85);color:#5d6470}
+.leaflet-control-attribution a{color:#14202E}
+.pin{height:28px;padding:0 9px;border-radius:999px;background:#fff;color:#14202E;font-size:12px;font-weight:600;line-height:28px;white-space:nowrap;box-shadow:0 2px 8px rgba(20,32,46,.18);border:0;cursor:pointer;font-family:inherit;transform:translate(-50%,-50%);position:absolute}
+.pin.sel{background:#14202E;color:#F4F1EA}
+.pin.cluster{background:#8A6D35;color:#F4F1EA}
+.pin.venue{width:30px;height:30px;padding:0;border-radius:8px;background:#5d6470;border:2px solid #FBF9F5;display:flex;align-items:center;justify-content:center}
+.pin.venue.sel{background:#14202E}
+.me{width:16px;height:16px;border-radius:999px;background:#1F3A5F;border:3px solid #fff;box-shadow:0 0 0 8px rgba(31,58,95,.18);transform:translate(-50%,-50%)}
+.leaflet-marker-icon{background:none;border:0}
+</style>
+</head>
+<body>
+<div id="map" role="application" aria-label="Map of acts"></div>
+<script>
+// Real New Orleans neighborhood centroids (WGS84). Acts are placed by neighborhood with a small deterministic jitter.
+const HOODS = { 'French Quarter': [29.9584, -90.0644], Marigny: [29.9640, -90.0570], Bywater: [29.9625, -90.0410], 'Tremé': [29.9680, -90.0700], CBD: [29.9500, -90.0715], 'Warehouse District': [29.9440, -90.0690], 'Garden District': [29.9290, -90.0840], 'Lower Garden District': [29.9340, -90.0760], Uptown: [29.9270, -90.1080], 'Mid-City': [29.9720, -90.0920], Gentilly: [30.0040, -90.0620], 'Seventh Ward': [29.9720, -90.0620], 'Central City': [29.9400, -90.0870], Metairie: [29.9840, -90.1530], Kenner: [29.9940, -90.2420], 'River Road': [29.9450, -90.2000], Carrollton: [29.9440, -90.1280] };
+const CITY = { 'New Orleans': [29.9565, -90.0750, 12.6], Austin: [30.2672, -97.7431, 12.3], Nashville: [36.1627, -86.7816, 12.3], Miami: [25.7617, -80.1918, 12], 'New York': [40.7306, -73.9866, 12.4], 'Los Angeles': [34.0522, -118.2437, 11.6], Chicago: [41.8781, -87.6298, 12.2], Atlanta: [33.7490, -84.3880, 12.2], 'Las Vegas': [36.1699, -115.1398, 11.6], Charleston: [32.7765, -79.9311, 12.4], Savannah: [32.0809, -81.0912, 12.6], Scottsdale: [33.4942, -111.9261, 11.8], Denver: [39.7392, -104.9903, 12], 'Washington DC': [38.9072, -77.0369, 12.2], 'San Francisco': [37.7749, -122.4194, 12.2], Memphis: [35.1495, -90.0490, 12.2] };
+const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([29.9565, -90.075], 12.6);
+var baseLayer = null; function ensureGL(cb) { if (window.L && window.L.maplibreGL && window.maplibregl) return cb(); var n = 0; function done() { if (++n === 2) cb(); } if (!window.maplibregl) { var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(c); var s = document.createElement('script'); s.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'; s.onload = function () { var b = document.createElement('script'); b.src = 'https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js'; b.onload = done; document.head.appendChild(b); }; document.head.appendChild(s); done(); } else done(); } ensureGL(function () { baseLayer = L.maplibreGL({ style: "https://tiles.openfreemap.org/styles/positron", attribution: "&copy; <a href=\"https://openfreemap.org\">OpenFreeMap</a> &copy; <a href=\"https://www.openmaptiles.org/\">OpenMapTiles</a> Data from <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>" }).addTo(map); });
+let layer = L.layerGroup().addTo(map), meMarker = null, state = { acts: [], venues: [], sel: null, selVenue: null, showVenues: false, open: {} };
+const post = (type, payload) => parent.postMessage({ source: 'encore-map', type, ...payload }, '*');
+map.on('moveend zoomend', () => post('moved', { zoom: map.getZoom() }));
+function jitter(seed, i) { let x = 0; for (const c of seed) x = (x * 31 + c.charCodeAt(0)) % 9973; const a = ((x + i * 97) % 360) * Math.PI / 180, r = 0.0018 + ((x + i * 13) % 7) * 0.0006; return [Math.cos(a) * r, Math.sin(a) * r]; }
+function pos(hood, seed, i) { const base = HOODS[hood] || HOODS[Object.keys(HOODS).find(k => (hood || '').startsWith(k.split(' ')[0]))] || HOODS.CBD; const [dy, dx] = jitter(seed, i); return [base[0] + dy, base[1] + dx]; }
+function render() {
+  layer.clearLayers();
+  const byHood = {}; state.acts.forEach(a => (byHood[a.hood] = byHood[a.hood] || []).push(a));
+  Object.keys(byHood).forEach(h => { const list = byHood[h].slice().sort((p, q) => p.from - q.from); const open = state.open[h]; const shown = open ? list : list.slice(0, 3);
+    shown.forEach((a, i) => { const sel = state.sel === a.id; const icon = L.divIcon({ html: '<button class="pin' + (sel ? ' sel' : '') + '">' + a.label + '</button>', iconSize: [0, 0] }); L.marker(pos(h, a.id, i), { icon, zIndexOffset: sel ? 1000 : 0 }).on('click', () => { state.sel = a.id; render(); post('pick', { id: a.id }); }).addTo(layer); });
+    if (!open && list.length > 3) { const icon = L.divIcon({ html: '<button class="pin cluster">+' + (list.length - 3) + '</button>', iconSize: [0, 0] }); L.marker(pos(h, h, 9), { icon }).on('click', () => { state.open[h] = true; render(); }).addTo(layer); } });
+  if (state.showVenues) state.venues.forEach((v, i) => { const sel = state.selVenue === v.name; const icon = L.divIcon({ html: '<button class="pin venue' + (sel ? ' sel' : '') + '" aria-label="' + v.name + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F4F1EA" stroke-width="2" stroke-linejoin="round"><path d="M3 21V9l9-6 9 6v12zM9 21v-7h6v7"></path></svg></button>', iconSize: [0, 0] }); L.marker(pos(v.hood, v.name, i + 3), { icon }).on('click', () => { state.selVenue = sel ? null : v.name; render(); post('venue', { name: state.selVenue }); }).addTo(layer); });
+}
+window.addEventListener('message', e => { if (e.origin !== window.location.origin || e.source !== window.parent) return; const d = e.data || {}; if (d.source !== 'encore-app') return;
+  if (d.type === 'data') { state.acts = d.acts || []; state.venues = d.venues || []; state.sel = d.sel || null; state.selVenue = d.selVenue || null; state.showVenues = !!d.showVenues; if (d.city && CITY[d.city] && state.city !== d.city) { state.city = d.city; map.setView(CITY[d.city].slice(0, 2), CITY[d.city][2]); } render(); }
+  if (d.type === 'zoom') map.setZoom(map.getZoom() + d.delta);
+  if (d.type === 'locate') { const p = [29.9640, -90.0570]; if (meMarker) meMarker.remove(); meMarker = L.marker(p, { icon: L.divIcon({ html: '<div class="me"></div>', iconSize: [0, 0] }), interactive: false }).addTo(map); map.setView(p, 14); }
+  if (d.type === 'fit') { const b = []; state.acts.forEach((a, i) => b.push(pos(a.hood, a.id, i))); if (b.length) map.fitBounds(b, { padding: [40, 40], maxZoom: 14 }); }
+  if (d.type === 'theme') { const url = d.dark ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'; map.eachLayer(l => { if (l instanceof L.TileLayer) l.setUrl(url); }); } });
+post('ready', {});
+</script>
+</body>
+</html>

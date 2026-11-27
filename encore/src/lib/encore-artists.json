@@ -1,0 +1,1230 @@
+[
+  {
+    "id": "marlo",
+    "name": "DJ Marlo Vance",
+    "line": "DJ · House, disco",
+    "hood": "Marigny",
+    "bio": "Marlo grew up on Frenchmen Street listening to brass bands through the floorboards. He reads a room before he plays to it: dinner-quiet at eight, a full floor by ten, and a toast that lands on the right song.",
+    "packages": [
+      ["Residency night", 3, 525],
+      ["Lounge set", 4, 1800],
+      ["Full production", 5, 2900]
+    ]
+  },
+  {
+    "id": "tasha",
+    "name": "Tasha Monroe",
+    "line": "Jazz vocalist · Standards, neo-soul",
+    "hood": "Seventh Ward",
+    "bio": "Tasha sings the songs your grandparents danced to and the ones your friends stream. Solo with tracks for small rooms, or with her trio when the room can hold it.",
+    "packages": [
+      ["Solo · two sets", 2, 900],
+      ["Trio · three sets", 3, 1500]
+    ]
+  },
+  {
+    "id": "velvet",
+    "name": "The Velvet Hours",
+    "line": "Live band · Soul, funk",
+    "hood": "Tremé",
+    "bio": "Vocals, keys, bass, drums and a horn when you want one. The Velvet Hours bring their own PA for up to 200 guests and learn one song for your night.",
+    "packages": [
+      ["Two sets", 2, 1900],
+      ["Three sets", 3, 2400],
+      ["Full night with horns", 4, 3200]
+    ]
+  },
+  {
+    "id": "remy",
+    "name": "DJ Rémy Batiste",
+    "line": "DJ · Bounce, brass",
+    "hood": "Tremé",
+    "bio": "Rémy plays the New Orleans you hear on a Sunday afternoon: bounce, brass and second-line edits, with a live trumpet on request. Compact rig, big sound.",
+    "packages": [
+      ["Three hours", 3, 950],
+      ["Four hours with trumpet", 4, 1450]
+    ]
+  },
+  {
+    "id": "malik",
+    "name": "Malik Sterling",
+    "line": "Saxophone · Jazz, R&B covers",
+    "hood": "Tremé",
+    "bio": "Malik plays jazz standards for cocktail hour and R&B covers over a DJ when the floor fills. Wireless, so he can walk the room.",
+    "packages": [
+      ["Cocktail hour", 1, 450],
+      ["Two hours with DJ", 2, 850]
+    ]
+  },
+  {
+    "id": "cello",
+    "name": "Isla Reyes",
+    "line": "Cello & live looping",
+    "hood": "Marigny",
+    "bio": "Isla layers cello loops into something that sounds like a small orchestra. Quiet enough for dinner conversation, and she learns one song for you.",
+    "packages": [
+      ["Two hours", 2, 700],
+      ["Three hours", 3, 950]
+    ]
+  },
+  {
+    "id": "quartet",
+    "name": "Harbor Light Quartet",
+    "line": "String quartet · Ceremony",
+    "hood": "Garden District",
+    "bio": "Classical and pop arrangements for four strings. Candlelit music stands, their own sound for outdoor ceremonies, and a cocktail hour that sets the tone.",
+    "packages": [
+      ["Ceremony · 1 hour", 1, 1100],
+      ["Ceremony and cocktail hour", 2, 1800]
+    ]
+  },
+  {
+    "id": "vivienne",
+    "name": "Vivienne Noir",
+    "line": "Burlesque · Cabaret host",
+    "hood": "Marigny",
+    "bio": "Vivienne performs classic fan dance and feather work, and hosts the night between numbers. Her own music, her own stage manager, and a 12 × 10 ft non-slip stage.",
+    "packages": [
+      ["One set · 12 minutes", 1, 1200],
+      ["Two sets", 2, 2400],
+      ["Hosted cabaret · 3 hours", 3, 3800]
+    ]
+  },
+  {
+    "id": "aerial",
+    "name": "Sol Aveline",
+    "line": "Aerial silks",
+    "hood": "Mid-City",
+    "bio": "Sol trained with a Montréal circus company and now performs above New Orleans ballrooms. A freestanding rig when the ceiling can’t take one, inspected and insured.",
+    "packages": [
+      ["One act · 8 minutes", 1, 1400],
+      ["Two acts · ambient and finale", 2, 2300]
+    ]
+  },
+  {
+    "id": "kiko",
+    "name": "Kiko Lane",
+    "line": "Live painter",
+    "hood": "Bywater",
+    "bio": "Kiko paints the room as it fills: the first dance, the toast, the band. You keep the finished canvas, and guests can add a brushstroke.",
+    "packages": [
+      ["Three hours · one canvas", 3, 650],
+      ["Four hours · two canvases", 4, 1100]
+    ]
+  },
+  {
+    "id": "nia",
+    "name": "Nia Baptiste",
+    "line": "MC & host · Weddings, galas",
+    "hood": "Uptown",
+    "bio": "Nia hosts weddings and galas in English and French. She runs the timeline from the microphone, so speeches start on time and the band never waits.",
+    "packages": [
+      ["Ceremony and reception", 5, 900],
+      ["Gala with auction", 4, 1600]
+    ]
+  },
+  {
+    "id": "celeste",
+    "name": "Celeste Moreau",
+    "line": "Event planner",
+    "hood": "Garden District",
+    "bio": "Celeste plans weddings, galas and the dinners in between. One timeline, one vendor list, one person who answers the phone on the day.",
+    "packages": [
+      ["Planning consult", 1, 150],
+      ["Day-of coordination", 10, 1800],
+      ["Full-service planning", 40, 6500]
+    ]
+  },
+  {
+    "id": "jules",
+    "name": "Jules Navarro",
+    "line": "Photo & video",
+    "hood": "Mid-City",
+    "bio": "Jules shoots the moments people forget to pose for. An edited gallery in 72 hours, print rights included, and a second shooter when the room is big.",
+    "packages": [
+      ["Two hours", 2, 650],
+      ["Four hours", 4, 1200],
+      ["Photo and highlight film", 6, 2400]
+    ]
+  },
+  {
+    "id": "darius",
+    "name": "Darius Fontenot",
+    "line": "Photo & video · Editorial",
+    "hood": "Bayou St. John",
+    "bio": "Darius shoots like a magazine: lit portraits, a moving highlight film, and an edit within a week. Drone coverage for outdoor venues.",
+    "packages": [
+      ["Photo · 4 hours", 4, 1100],
+      ["Photo and film · 6 hours", 6, 2600]
+    ]
+  },
+  {
+    "id": "ana",
+    "name": "Chef Ana Ruiz",
+    "line": "Private chef · Creole",
+    "hood": "Bywater",
+    "bio": "Ana cooked at two Magazine Street restaurants before going private. Five courses from the market that morning, two servers, and a kitchen left cleaner than she found it.",
+    "packages": [
+      ["Five courses · plated", 3, 95],
+      ["Seven courses · tasting", 4, 140]
+    ]
+  },
+  {
+    "id": "andre",
+    "name": "Chef André Toussaint",
+    "line": "Private chef · Creole, Caribbean",
+    "hood": "Gentilly",
+    "bio": "André cooks the food of his two homes, New Orleans and Port-au-Prince. Tasting menus for ten, family-style feasts for sixty, and a rum pairing if you want one.",
+    "packages": [
+      ["Tasting menu", 3, 110],
+      ["Family-style feast", 4, 140]
+    ]
+  },
+  {
+    "id": "barlab",
+    "name": "Kai Nakamura",
+    "line": "Bartender & mixologist",
+    "hood": "French Quarter",
+    "bio": "Kai runs Bar Lab: a licensed, insured bar team with a signature drink named for your night. Ice, garnish and the bar itself come on the truck.",
+    "packages": [
+      ["Craft bar · 4 hours", 4, 45],
+      ["Craft bar · 5 hours", 5, 55]
+    ]
+  },
+  {
+    "id": "zoe",
+    "name": "DJ Zoë Marchand",
+    "line": "DJ · Afrobeats, amapiano",
+    "hood": "CBD",
+    "bio": "Afrobeats and amapiano for rooms that want to sweat. Based in CBD, 5 years in, 160 Encore nights.",
+    "packages": [
+      ["Club set", 4, 1100],
+      ["Late set", 2, 650]
+    ]
+  },
+  {
+    "id": "theo",
+    "name": "Theo Lacroix",
+    "line": "DJ · Open format, weddings",
+    "hood": "Uptown",
+    "bio": "Open format for weddings: reads the parents and the cousins. Based in Uptown, 11 years in, 520 Encore nights.",
+    "packages": [
+      ["Ceremony to last dance", 6, 1600],
+      ["Reception", 4, 1200]
+    ]
+  },
+  {
+    "id": "nadia",
+    "name": "DJ Nadia Okafor",
+    "line": "DJ · R&B, 90s hip-hop",
+    "hood": "Gentilly",
+    "bio": "R&B and 90s hip-hop for anniversaries and reunions. Based in Gentilly, 7 years in, 230 Encore nights.",
+    "packages": [
+      ["Party set", 4, 950],
+      ["Dinner + party", 5, 1250]
+    ]
+  },
+  {
+    "id": "pierre",
+    "name": "Pierre Dubois Trio",
+    "line": "Jazz trio · Standards, bossa nova",
+    "hood": "French Quarter",
+    "bio": "The quietest trio on Frenchmen Street. Based in French Quarter, 15 years in, 610 Encore nights.",
+    "packages": [
+      ["Cocktail hour", 2, 1400],
+      ["Dinner and dancing", 4, 2400]
+    ]
+  },
+  {
+    "id": "brass",
+    "name": "Second Line Society",
+    "line": "Brass band · Second line",
+    "hood": "Tremé",
+    "bio": "An eight-piece brass band to lead your second line. Based in Tremé, 9 years in, 300 Encore nights.",
+    "packages": [
+      ["Second line parade", 1, 1800],
+      ["Parade + set", 3, 2900]
+    ]
+  },
+  {
+    "id": "lena",
+    "name": "Lena Fontaine",
+    "line": "Acoustic guitar · Folk, soul covers",
+    "hood": "Bywater",
+    "bio": "Acoustic covers for ceremonies and dinners. Based in Bywater, 6 years in, 140 Encore nights.",
+    "packages": [
+      ["Ceremony", 1, 500],
+      ["Ceremony + cocktail", 3, 900]
+    ]
+  },
+  {
+    "id": "gospel",
+    "name": "Crescent Voices",
+    "line": "Gospel choir · 12 voices",
+    "hood": "Central City",
+    "bio": "Twelve voices for ceremonies and galas. Based in Central City, 12 years in, 210 Encore nights.",
+    "packages": [
+      ["Ceremony", 1, 2200],
+      ["Ceremony + reception", 3, 3600]
+    ]
+  },
+  {
+    "id": "zydeco",
+    "name": "Bayou Teche Zydeco",
+    "line": "Zydeco · Dance band",
+    "hood": "Mid-City",
+    "bio": "Accordion, washboard and a floor that will not sit down. Based in Mid-City, 10 years in, 260 Encore nights.",
+    "packages": [
+      ["Dance set", 3, 1500],
+      ["Full night", 5, 2300]
+    ]
+  },
+  {
+    "id": "harp",
+    "name": "Odette Lavigne",
+    "line": "Harp · Classical, pop",
+    "hood": "Garden District",
+    "bio": "Harp for ceremonies and cocktail hours. Based in Garden District, 14 years in, 330 Encore nights.",
+    "packages": [
+      ["Ceremony", 1, 700],
+      ["Ceremony + cocktail", 3, 1200]
+    ]
+  },
+  {
+    "id": "salsa",
+    "name": "Orquesta Caribe",
+    "line": "Salsa orchestra · 9 pieces",
+    "hood": "Kenner",
+    "bio": "Nine pieces of salsa and bachata. Based in Kenner, 8 years in, 170 Encore nights.",
+    "packages": [
+      ["Dance set", 3, 2800],
+      ["Full night", 5, 4200]
+    ]
+  },
+  {
+    "id": "stilts",
+    "name": "Les Échassiers",
+    "line": "Stilt walkers · Costumed",
+    "hood": "Marigny",
+    "bio": "Costumed stilt walkers for arrivals and parades. Based in Marigny, 7 years in, 180 Encore nights.",
+    "packages": [
+      ["Arrival hour", 1, 900],
+      ["Two hours", 2, 1500]
+    ]
+  },
+  {
+    "id": "fire",
+    "name": "Ember & Ash",
+    "line": "Fire performance · Outdoor",
+    "hood": "Bywater",
+    "bio": "Fire dance and poi, insured and permitted. Based in Bywater, 8 years in, 190 Encore nights.",
+    "packages": [
+      ["Finale", 1, 1200],
+      ["Two sets", 2, 1900]
+    ]
+  },
+  {
+    "id": "magic",
+    "name": "Julien Beaumont",
+    "line": "Close-up magic · Strolling",
+    "hood": "French Quarter",
+    "bio": "Close-up magic that works the tables. Based in French Quarter, 16 years in, 540 Encore nights.",
+    "packages": [
+      ["Cocktail hour", 1, 800],
+      ["Dinner stroll", 2, 1400]
+    ]
+  },
+  {
+    "id": "drag",
+    "name": "Miss Royale",
+    "line": "Drag host · Brunch, cabaret",
+    "hood": "Marigny",
+    "bio": "Hosts brunches and cabarets with a cast of three. Based in Marigny, 9 years in, 310 Encore nights.",
+    "packages": [
+      ["Brunch show", 2, 1400],
+      ["Cabaret night", 3, 2200]
+    ]
+  },
+  {
+    "id": "tarot",
+    "name": "Simone Laveau",
+    "line": "Tarot reader · Parlor",
+    "hood": "Tremé",
+    "bio": "Readings at a candlelit table, two minutes or twenty. Based in Tremé, 11 years in, 260 Encore nights.",
+    "packages": [
+      ["Two hours", 2, 600],
+      ["Four hours", 4, 1050]
+    ]
+  },
+  {
+    "id": "leo",
+    "name": "Leo Castellano",
+    "line": "MC · Corporate, galas",
+    "hood": "CBD",
+    "bio": "Keeps a corporate room awake and on schedule. Based in CBD, 9 years in, 290 Encore nights.",
+    "packages": [
+      ["Gala", 4, 1300],
+      ["Conference day", 8, 2400]
+    ]
+  },
+  {
+    "id": "margaux",
+    "name": "Margaux Petit",
+    "line": "Wedding planner · Full service",
+    "hood": "Uptown",
+    "bio": "From the first call to the last car. Based in Uptown, 10 years in, 220 Encore nights.",
+    "packages": [
+      ["Month-of coordination", 12, 2800],
+      ["Full planning", 40, 7500]
+    ]
+  },
+  {
+    "id": "dayof",
+    "name": "Rosa Diaz",
+    "line": "Day-of coordinator",
+    "hood": "Mid-City",
+    "bio": "One person who answers the phone on the day. Based in Mid-City, 6 years in, 180 Encore nights.",
+    "packages": [["Day-of", 10, 1400]]
+  },
+  {
+    "id": "sam",
+    "name": "Sam Okoro",
+    "line": "Photographer · Documentary",
+    "hood": "Marigny",
+    "bio": "Candid, unposed, delivered in a week. Based in Marigny, 9 years in, 340 Encore nights.",
+    "packages": [
+      ["Six hours", 6, 2600],
+      ["Full day", 10, 3800]
+    ]
+  },
+  {
+    "id": "booth",
+    "name": "Glass Box Photo Booth",
+    "line": "Photo booth · Glam",
+    "hood": "CBD",
+    "bio": "A glam booth with an attendant and instant prints. Based in CBD, 5 years in, 410 Encore nights.",
+    "packages": [
+      ["Three hours", 3, 900],
+      ["Five hours", 5, 1300]
+    ]
+  },
+  {
+    "id": "drone",
+    "name": "Aerial Nola",
+    "line": "Drone video · Outdoor venues",
+    "hood": "River Road",
+    "bio": "Licensed drone coverage for estates and parks. Based in River Road, 4 years in, 110 Encore nights.",
+    "packages": [
+      ["Ceremony flyover", 1, 700],
+      ["Full event", 4, 1500]
+    ]
+  },
+  {
+    "id": "vivi",
+    "name": "Vivian Tran",
+    "line": "Videographer · Cinematic",
+    "hood": "Uptown",
+    "bio": "A highlight film the week after, a full edit the month after. Based in Uptown, 8 years in, 240 Encore nights.",
+    "packages": [
+      ["Highlight film", 8, 3200],
+      ["Highlight + full", 8, 4600]
+    ]
+  },
+  {
+    "id": "oyster",
+    "name": "Gulf Oyster Co.",
+    "line": "Raw bar · Oysters, crudo",
+    "hood": "Bywater",
+    "bio": "A raw bar shucked in front of your guests. Based in Bywater, 7 years in, 260 Encore nights.",
+    "packages": [
+      ["Raw bar", 2, 38],
+      ["Raw bar + crudo", 3, 52]
+    ]
+  },
+  {
+    "id": "taco",
+    "name": "La Esquina Taquería",
+    "line": "Taco truck · Late night",
+    "hood": "Mid-City",
+    "bio": "Late-night tacos from a truck that fits in the alley. Based in Mid-City, 6 years in, 380 Encore nights.",
+    "packages": [
+      ["Late night", 2, 22],
+      ["Dinner service", 3, 34]
+    ]
+  },
+  {
+    "id": "pastry",
+    "name": "Maison Clémence",
+    "line": "Pastry · Wedding cakes, croquembouche",
+    "hood": "Garden District",
+    "bio": "Cakes and croquembouche, built on site. Based in Garden District, 12 years in, 230 Encore nights.",
+    "packages": [
+      ["Dessert table", 1, 18],
+      ["Cake + dessert table", 1, 28]
+    ]
+  },
+  {
+    "id": "boil",
+    "name": "Bayou Boil Co.",
+    "line": "Crawfish boil · Backyard",
+    "hood": "Metairie",
+    "bio": "A crawfish boil for forty to four hundred. Based in Metairie, 9 years in, 350 Encore nights.",
+    "packages": [
+      ["Boil", 3, 32],
+      ["Boil + sides", 3, 44]
+    ]
+  },
+  {
+    "id": "sommelier",
+    "name": "Elise Moreau",
+    "line": "Sommelier · Wine pairing",
+    "hood": "Garden District",
+    "bio": "Pairs five courses and pours them with a story. Based in Garden District, 13 years in, 200 Encore nights.",
+    "packages": [
+      ["Dinner pairing", 3, 1200],
+      ["Tasting + dinner", 4, 1800]
+    ]
+  },
+  {
+    "id": "mobilebar",
+    "name": "Tin Can Alley",
+    "line": "Mobile bar · Vintage trailer",
+    "hood": "Bywater",
+    "bio": "A 1968 Airstream bar with two bartenders. Based in Bywater, 5 years in, 290 Encore nights.",
+    "packages": [
+      ["Four hours", 4, 1800],
+      ["Six hours", 6, 2400]
+    ]
+  },
+  {
+    "id": "illus",
+    "name": "Celeste Varga",
+    "line": "Illusionist · Stage show",
+    "hood": "CBD",
+    "bio": "A 40-minute stage show with two assistants and a levitation. Based in CBD, 12 years in, 260 Encore nights.",
+    "packages": [
+      ["Stage show", 1, 1800],
+      ["Stage + strolling", 3, 2600]
+    ]
+  },
+  {
+    "id": "cardshark",
+    "name": "Deacon Reyes",
+    "line": "Close-up magic · Cards, coins",
+    "hood": "Bywater",
+    "bio": "Table magic that stops dinner conversation in the best way. Based in Bywater, 7 years in, 210 Encore nights.",
+    "packages": [
+      ["Cocktail hour", 1, 600],
+      ["Two hours", 2, 1000]
+    ]
+  },
+  {
+    "id": "mentalist",
+    "name": "Ida Lemoine",
+    "line": "Mentalist · Parlor",
+    "hood": "French Quarter",
+    "bio": "Reads a room of forty from a single chair. Based in French Quarter, 9 years in, 180 Encore nights.",
+    "packages": [
+      ["Parlor show", 1, 1200],
+      ["Two shows", 2, 2000]
+    ]
+  },
+  {
+    "id": "petals",
+    "name": "Petal & Vine",
+    "line": "Florist · Weddings, installs",
+    "hood": "Garden District",
+    "bio": "Arches, chuppahs and ceiling installs built on site. Based in Garden District, 11 years in, 420 Encore nights.",
+    "packages": [
+      ["Ceremony florals", 1, 2800],
+      ["Full wedding", 1, 6500]
+    ]
+  },
+  {
+    "id": "stem",
+    "name": "Stem Studio",
+    "line": "Florist · Centerpieces, bouquets",
+    "hood": "Marigny",
+    "bio": "Loose, garden-style arrangements and a same-week turnaround. Based in Marigny, 6 years in, 260 Encore nights.",
+    "packages": [
+      ["Centerpieces · 10 tables", 1, 1400],
+      ["Bouquets + boutonnières", 1, 650]
+    ]
+  },
+  {
+    "id": "nightbloom",
+    "name": "Night Bloom",
+    "line": "Florist · Corporate, launches",
+    "hood": "CBD",
+    "bio": "Bold, architectural florals for stages and step-and-repeats. Based in CBD, 5 years in, 190 Encore nights.",
+    "packages": [
+      ["Stage florals", 1, 1900],
+      ["Entry + stage", 1, 3200]
+    ]
+  },
+  {
+    "id": "crescentvalet",
+    "name": "Crescent Valet",
+    "line": "Valet · Insured attendants",
+    "hood": "Uptown",
+    "bio": "Uniformed attendants, a lot lease when the street is short. Based in Uptown, 14 years in, 900 Encore nights.",
+    "packages": [
+      ["Valet · 4 hrs", 4, 9],
+      ["Valet · 6 hrs", 6, 12]
+    ]
+  },
+  {
+    "id": "blackcar",
+    "name": "Black Car Collective",
+    "line": "Shuttles · Sprinters, sedans",
+    "hood": "CBD",
+    "bio": "Guest shuttles on a loop, plus a getaway car. Based in CBD, 8 years in, 410 Encore nights.",
+    "packages": [
+      ["Sprinter loop · 4 hrs", 4, 1400],
+      ["Two Sprinters · 5 hrs", 5, 2600]
+    ]
+  },
+  {
+    "id": "pedicab",
+    "name": "Crescent Pedicabs",
+    "line": "Pedicabs · Second-line escort",
+    "hood": "French Quarter",
+    "bio": "Four pedicabs for the second line and the last mile. Based in French Quarter, 6 years in, 300 Encore nights.",
+    "packages": [["Four cabs · 2 hrs", 2, 700]]
+  },
+  {
+    "id": "printshop",
+    "name": "Hex Press",
+    "line": "Letterpress · Invitations, menus",
+    "hood": "Bywater",
+    "bio": "Letterpress suites, day-of menus and place cards. Based in Bywater, 9 years in, 380 Encore nights.",
+    "packages": [
+      ["Invitation suite · 100", 1, 1600],
+      ["Day-of paper", 1, 700]
+    ]
+  },
+  {
+    "id": "icesculpt",
+    "name": "Glacé Ice Studio",
+    "line": "Ice sculpture · Bars, luges",
+    "hood": "Mid-City",
+    "bio": "Carved on site; a raw-bar table or a monogram luge. Based in Mid-City, 11 years in, 210 Encore nights.",
+    "packages": [
+      ["Monogram luge", 1, 650],
+      ["Ice bar · 6 ft", 1, 2400]
+    ]
+  },
+  {
+    "id": "rentals",
+    "name": "Royal Street Rentals",
+    "line": "Rentals · Tables, linens, lounge",
+    "hood": "Tremé",
+    "bio": "Everything the room needs that the venue does not have. Based in Tremé, 16 years in, 720 Encore nights.",
+    "packages": [
+      ["Tables + chairs + linens", 1, 14],
+      ["Full lounge package", 1, 26]
+    ]
+  },
+  {
+    "id": "fireworks",
+    "name": "Bayou Pyro",
+    "line": "Fireworks · Licensed displays",
+    "hood": "River Road",
+    "bio": "Permitted displays over the river, cold spark indoors. Based in River Road, 13 years in, 160 Encore nights.",
+    "packages": [
+      ["Cold spark exit", 1, 900],
+      ["River display · 5 min", 1, 6500]
+    ]
+  },
+  {
+    "id": "sweets",
+    "name": "Sucré Cart",
+    "line": "Dessert cart · Pralines, beignets",
+    "hood": "French Quarter",
+    "bio": "A late-night cart that follows the dancing. Based in French Quarter, 5 years in, 300 Encore nights.",
+    "packages": [["Late-night cart", 2, 9]]
+  },
+  {
+    "id": "officiant",
+    "name": "Rev. Simone Achord",
+    "line": "Officiant · Custom ceremonies",
+    "hood": "Uptown",
+    "bio": "Writes the ceremony with you over two coffees. Based in Uptown, 15 years in, 520 Encore nights.",
+    "packages": [
+      ["Ceremony", 1, 650],
+      ["Ceremony + rehearsal", 2, 900]
+    ]
+  },
+  {
+    "id": "bridalhair",
+    "name": "Maison Beauté",
+    "line": "Hair & makeup · Bridal party",
+    "hood": "Garden District",
+    "bio": "A team of four, on site from 7 AM. Based in Garden District, 10 years in, 640 Encore nights.",
+    "packages": [
+      ["Bride + 4", 1, 185],
+      ["Bride + 8", 1, 165]
+    ]
+  },
+  {
+    "id": "dancelesson",
+    "name": "First Dance Studio",
+    "line": "Dance lessons · First dance",
+    "hood": "Mid-City",
+    "bio": "Three lessons and a choreographed first dance. Based in Mid-City, 8 years in, 300 Encore nights.",
+    "packages": [
+      ["Three lessons", 3, 450],
+      ["Six lessons", 6, 800]
+    ]
+  },
+  {
+    "id": "djcorp",
+    "name": "DJ Priya Nair",
+    "line": "DJ · Corporate, galas",
+    "hood": "CBD",
+    "bio": "Clean mixes for rooms where the CEO is in the front row. Bring own controller · venue PA or PA add-on · W-9 on file. Based in CBD, 8 years in, 310 Encore nights.",
+    "packages": [
+      ["Cocktail + dinner", 3, 1100],
+      ["Full gala", 5, 1700]
+    ]
+  },
+  {
+    "id": "djlatin",
+    "name": "DJ Rafa Cortés",
+    "line": "DJ · Latin, reggaetón",
+    "hood": "Kenner",
+    "bio": "Cumbia to reggaetón without losing the aunties. PA included up to 150 guests · needs two 20A circuits. Based in Kenner, 6 years in, 240 Encore nights.",
+    "packages": [
+      ["Party set", 4, 1000],
+      ["Ceremony to last dance", 6, 1500]
+    ]
+  },
+  {
+    "id": "djsilent",
+    "name": "Silent Disco NOLA",
+    "line": "DJ · Silent disco, 3 channels",
+    "hood": "Marigny",
+    "bio": "Three DJs, three channels, zero noise complaints after curfew. Headsets per guest · ideal past 10 PM curfew · $600 minimum. Based in Marigny, 5 years in, 220 Encore nights.",
+    "packages": [
+      ["Silent disco · 3 hrs", 3, 18],
+      ["Silent disco · 5 hrs", 5, 24]
+    ]
+  },
+  {
+    "id": "mcwed",
+    "name": "Andre Baptiste",
+    "line": "MC · Weddings, bilingual",
+    "hood": "Gentilly",
+    "bio": "Runs the timeline so the planner can breathe. Needs the run of show 72h out · wireless mic from DJ or venue. Based in Gentilly, 11 years in, 460 Encore nights.",
+    "packages": [
+      ["Reception", 5, 900],
+      ["Ceremony + reception", 7, 1300]
+    ]
+  },
+  {
+    "id": "auction",
+    "name": "Grant Delacroix",
+    "line": "Auctioneer · Benefit galas",
+    "hood": "Uptown",
+    "bio": "Raises 20–40% more than a volunteer with a gavel. Louisiana auctioneer license · item list 7 days out. Based in Uptown, 16 years in, 390 Encore nights.",
+    "packages": [
+      ["Live auction", 1, 1800],
+      ["Auction + fund-a-need", 2, 2600]
+    ]
+  },
+  {
+    "id": "trivia",
+    "name": "Quiz Night Co.",
+    "line": "Host · Trivia, game shows",
+    "hood": "Mid-City",
+    "bio": "Custom rounds about your company or your couple. Projector or TV from venue · 8–200 players. Based in Mid-City, 6 years in, 280 Encore nights.",
+    "packages": [
+      ["Trivia · 2 hrs", 2, 600],
+      ["Game show · 2 hrs", 2, 900]
+    ]
+  },
+  {
+    "id": "kidshost",
+    "name": "Lulu Party Co.",
+    "line": "Kids host · Games, face paint",
+    "hood": "Lakeview",
+    "bio": "Keeps the under-tens busy so the adults can dance. Background-checked staff · shade and water on site. Based in Lakeview, 9 years in, 540 Encore nights.",
+    "packages": [
+      ["Two hosts · 2 hrs", 2, 450],
+      ["Two hosts · 4 hrs", 4, 800]
+    ]
+  },
+  {
+    "id": "aerial",
+    "name": "Vertigo Aerial",
+    "line": "Aerialists · Silks, lyra",
+    "hood": "Bywater",
+    "bio": "Silks and lyra from a free-standing rig. Ceiling 14 ft or rig · insurance $2M · rig plan 14 days out. Based in Bywater, 8 years in, 230 Encore nights.",
+    "packages": [
+      ["Ambient aerial · 1 hr", 1, 1400],
+      ["Two acts + ambient", 2, 2200]
+    ]
+  },
+  {
+    "id": "caricature",
+    "name": "Lines & Laughs",
+    "line": "Caricature artists · Live",
+    "hood": "French Quarter",
+    "bio": "Twelve to fifteen faces an hour, each one framed. Two chairs and a 6-ft table · good light. Based in French Quarter, 10 years in, 520 Encore nights.",
+    "packages": [
+      ["One artist · 2 hrs", 2, 500],
+      ["Two artists · 3 hrs", 3, 1300]
+    ]
+  },
+  {
+    "id": "livepaint",
+    "name": "Joelle Marchand",
+    "line": "Live painter · Event canvases",
+    "hood": "Marigny",
+    "bio": "Paints the room as it happens; you keep the canvas. 6×6 ft footprint · no smoke machines nearby. Based in Marigny, 7 years in, 180 Encore nights.",
+    "packages": [
+      ["24×36 canvas", 4, 1600],
+      ["36×48 canvas", 5, 2400]
+    ]
+  },
+  {
+    "id": "bigeasyburlesque",
+    "name": "Big Easy Burlesque",
+    "line": "Burlesque troupe · 4 performers",
+    "hood": "French Quarter",
+    "bio": "Classic feathers and fans, a 30-minute revue. 18+ audience · stage 12×12 · dressing room with mirror. Based in French Quarter, 9 years in, 320 Encore nights.",
+    "packages": [
+      ["Revue · 30 min", 1, 1800],
+      ["Revue + emcee", 2, 2600]
+    ]
+  },
+  {
+    "id": "dragbrunch",
+    "name": "House of Royale",
+    "line": "Drag brunch · 3 queens + host",
+    "hood": "Marigny",
+    "bio": "Two shows, bottomless energy, your playlist approved. PA + wireless mics · tipping allowed · 21+ for bar venues. Based in Marigny, 7 years in, 410 Encore nights.",
+    "packages": [
+      ["Brunch show", 2, 1600],
+      ["Two shows", 3, 2400]
+    ]
+  },
+  {
+    "id": "jazzcab",
+    "name": "The Velvet Lounge Act",
+    "line": "Cabaret singer + pianist",
+    "hood": "Garden District",
+    "bio": "Standards and torch songs at the piano. Piano or keyboard on site · low light. Based in Garden District, 12 years in, 260 Encore nights.",
+    "packages": [
+      ["Cocktail cabaret", 2, 1200],
+      ["Dinner show", 3, 1700]
+    ]
+  },
+  {
+    "id": "dancers",
+    "name": "Crescent Dance Collective",
+    "line": "Dancers · Flash mob, opener",
+    "hood": "CBD",
+    "bio": "Opens the room with eight dancers, then pulls guests in. Clear 20×20 floor · track to DJ 48h out. Based in CBD, 6 years in, 210 Encore nights.",
+    "packages": [
+      ["Opener · 10 min", 1, 1400],
+      ["Opener + flash mob", 2, 2100]
+    ]
+  },
+  {
+    "id": "bbq",
+    "name": "Smoke & Oak BBQ",
+    "line": "Caterer · Brisket, whole hog",
+    "hood": "Metairie",
+    "bio": "Whole hog for a hundred, carved in front of the line. Smoker on a trailer · 30 ft clearance · 60-guest minimum. Based in Metairie, 12 years in, 620 Encore nights.",
+    "packages": [
+      ["Buffet · 2 meats", 3, 34],
+      ["Whole hog + sides", 3, 48]
+    ]
+  },
+  {
+    "id": "vegan",
+    "name": "Verdant Table",
+    "line": "Caterer · Plant-based, plated",
+    "hood": "Uptown",
+    "bio": "Plated plant-based courses that meat-eaters finish. Kitchen access or field kitchen (+$600) · 20-guest minimum. Based in Uptown, 6 years in, 240 Encore nights.",
+    "packages": [
+      ["Three courses", 3, 68],
+      ["Five courses", 4, 95]
+    ]
+  },
+  {
+    "id": "charcuterie",
+    "name": "Graze Co.",
+    "line": "Grazing tables · Cheese, charcuterie",
+    "hood": "Garden District",
+    "bio": "A twelve-foot table that empties by the second set. Two 8-ft tables from venue · 40-guest minimum. Based in Garden District, 5 years in, 410 Encore nights.",
+    "packages": [
+      ["Grazing table", 2, 22],
+      ["Table + dessert", 3, 30]
+    ]
+  },
+  {
+    "id": "zero",
+    "name": "Spirit-Free Bar Co.",
+    "line": "Zero-proof bar · Mocktails",
+    "hood": "Bywater",
+    "bio": "A real bar program with nothing in it, for the sober and the driving. Ice and water from venue · pairs with any licensed bar. Based in Bywater, 4 years in, 170 Encore nights.",
+    "packages": [
+      ["Zero-proof bar · 4 hrs", 4, 14],
+      ["Zero-proof bar · 6 hrs", 6, 18]
+    ]
+  },
+  {
+    "id": "winebar",
+    "name": "Bacchanal Pours",
+    "line": "Wine bar · Sommelier-led",
+    "hood": "Marigny",
+    "bio": "Six wines poured with a line about each. Licensed and insured · glassware included. Based in Marigny, 8 years in, 300 Encore nights.",
+    "packages": [
+      ["Wine bar · 3 hrs", 3, 26],
+      ["Wine bar + bubbles toast", 4, 34]
+    ]
+  },
+  {
+    "id": "contentcreator",
+    "name": "Reel Night Studio",
+    "line": "Content creator · Same-night reels",
+    "hood": "CBD",
+    "bio": "Vertical clips edited and delivered before the last song. Phone-first · needs Wi-Fi or hotspot · brand guidelines welcome. Based in CBD, 3 years in, 310 Encore nights.",
+    "packages": [
+      ["Content · 3 hrs", 3, 900],
+      ["Content · 5 hrs", 5, 1400]
+    ]
+  },
+  {
+    "id": "filmwed",
+    "name": "Lumen Films",
+    "line": "Videographer · Weddings, documentary",
+    "hood": "Uptown",
+    "bio": "A ten-minute film and the full ceremony, uncut. Two shooters · drone pilot licensed · deliver in 8 weeks. Based in Uptown, 10 years in, 320 Encore nights.",
+    "packages": [
+      ["Highlight + ceremony", 8, 3600],
+      ["Full day + drone", 10, 5200]
+    ]
+  },
+  {
+    "id": "corpplanner",
+    "name": "Marquee Event Group",
+    "line": "Corporate producer · Launches, offsites",
+    "hood": "CBD",
+    "bio": "Produces the launch from run-of-show to the wrap report. COI on request · vendor onboarding through Encore. Based in CBD, 14 years in, 360 Encore nights.",
+    "packages": [
+      ["Production day", 10, 4500],
+      ["Full production", 40, 14000]
+    ]
+  },
+  {
+    "id": "micro",
+    "name": "Petite Fête",
+    "line": "Micro-wedding + elopement planner",
+    "hood": "French Quarter",
+    "bio": "Twenty guests, one courtyard, every detail. Permits for Jackson Square and parks handled. Based in French Quarter, 7 years in, 280 Encore nights.",
+    "packages": [
+      ["Elopement package", 6, 1800],
+      ["Micro-wedding · 30 guests", 10, 3200]
+    ]
+  },
+  {
+    "id": "kidsmagic",
+    "name": "Mr. Marcel",
+    "line": "Children’s magician · Birthdays",
+    "hood": "Lakeview",
+    "bio": "Thirty minutes, a rabbit, and a birthday kid as the star. Indoor or shaded · ages 4–10 · 40 kids max. Based in Lakeview, 15 years in, 900 Encore nights.",
+    "packages": [
+      ["Birthday show", 1, 450],
+      ["Show + balloon animals", 2, 650]
+    ]
+  },
+  {
+    "id": "grandillusion",
+    "name": "Grand Illusions Co.",
+    "line": "Grand illusion · Corporate stage",
+    "hood": "CBD",
+    "bio": "Sawing, vanishing, your CEO reappearing in the back of the room. Stage 24×16 · 2 hrs setup · rigging point for one effect. Based in CBD, 10 years in, 160 Encore nights.",
+    "packages": [
+      ["Keynote illusion", 1, 3500],
+      ["Full stage show", 2, 6000]
+    ]
+  },
+  {
+    "id": "bodega",
+    "name": "Bywater Bodega Blooms",
+    "line": "Flower shop · Walk-in, same-day",
+    "hood": "Bywater",
+    "bio": "Same-day bouquets and bud vases from the corner shop. Same-day until 2 PM · pickup available. Based in Bywater, 8 years in, 1200 Encore nights.",
+    "packages": [
+      ["Bud vases ×20", 1, 380],
+      ["Bouquets ×6", 1, 540]
+    ]
+  },
+  {
+    "id": "dried",
+    "name": "Everlast Studio",
+    "line": "Dried & preserved florals",
+    "hood": "Marigny",
+    "bio": "Pampas, bunny tails and preserved roses that last past the night. No water needed · rent-back available at 40%. Based in Marigny, 4 years in, 210 Encore nights.",
+    "packages": [
+      ["Arch · dried", 1, 1600],
+      ["Table runners ×10", 1, 900]
+    ]
+  },
+  {
+    "id": "growers",
+    "name": "Delta Flower Farm",
+    "line": "Farm-direct · Seasonal buckets",
+    "hood": "River Road",
+    "bio": "DIY buckets of what bloomed this week. Seasonal only · pickup Fri/Sat · cooler recommended. Based in River Road, 9 years in, 300 Encore nights.",
+    "packages": [
+      ["Buckets ×5", 1, 450],
+      ["Buckets ×10 + greenery", 1, 800]
+    ]
+  },
+  {
+    "id": "trolley",
+    "name": "Streetcar Charters",
+    "line": "Vintage trolley · 40 seats",
+    "hood": "Mid-City",
+    "bio": "A 1920s-style trolley on a loop between hotel and venue. Street-legal · ADA lift · driver included. Based in Mid-City, 11 years in, 380 Encore nights.",
+    "packages": [
+      ["Trolley · 3 hrs", 3, 1500],
+      ["Trolley · 5 hrs", 5, 2300]
+    ]
+  },
+  {
+    "id": "rideshare",
+    "name": "Encore Ride Codes",
+    "line": "Rideshare codes · Guest credits",
+    "hood": "CBD",
+    "bio": "Pre-paid ride codes so nobody drives home. Works with Uber/Lyft · unused credit refunded. Based in CBD, 3 years in, 900 Encore nights.",
+    "packages": [
+      ["$25 credit per guest", 1, 27],
+      ["$40 credit per guest", 1, 42]
+    ]
+  },
+  {
+    "id": "limo",
+    "name": "Royal Limousine",
+    "line": "Limos & party buses",
+    "hood": "Metairie",
+    "bio": "Stretch limos and a 30-passenger party bus. Licensed carrier · gratuity included. Based in Metairie, 18 years in, 1100 Encore nights.",
+    "packages": [
+      ["Stretch · 3 hrs", 3, 650],
+      ["Party bus · 4 hrs", 4, 1400]
+    ]
+  },
+  {
+    "id": "photobus",
+    "name": "The Photo Bus",
+    "line": "Vintage VW photo booth",
+    "hood": "Bywater",
+    "bio": "A 1972 VW bus with a booth in the back. Needs 20×10 ft flat parking · 15A circuit. Based in Bywater, 6 years in, 480 Encore nights.",
+    "packages": [
+      ["Bus booth · 3 hrs", 3, 1500],
+      ["Bus booth · 5 hrs", 5, 2100]
+    ]
+  },
+  {
+    "id": "neon",
+    "name": "Glow Sign Co.",
+    "line": "Custom neon & signage",
+    "hood": "Marigny",
+    "bio": "Your names in neon, rented or kept. Delivery and hang included · 2-week lead for custom. Based in Marigny, 5 years in, 330 Encore nights.",
+    "packages": [
+      ["Neon rental", 1, 350],
+      ["Custom neon · keep it", 1, 900]
+    ]
+  },
+  {
+    "id": "tents",
+    "name": "Big Top Rentals",
+    "line": "Tents, staging, power",
+    "hood": "Metairie",
+    "bio": "Tents, stages and generators for the backyard that became a venue. Site visit required · permits for tents over 400 sq ft. Based in Metairie, 20 years in, 1400 Encore nights.",
+    "packages": [
+      ["Tent 30×45 + lighting", 1, 2400],
+      ["Stage 16×12 + power", 1, 1800]
+    ]
+  },
+  {
+    "id": "bridalboutique",
+    "name": "Atelier Lune",
+    "line": "Bridal boutique · Gowns, fittings",
+    "hood": "Garden District",
+    "bio": "Gowns, three fittings and a day-of steamer. Appointments only · alterations in-house. Based in Garden District, 9 years in, 600 Encore nights.",
+    "packages": [
+      ["Gown consultation · free", 2, 0],
+      ["Day-of dressing + steaming", 3, 450]
+    ]
+  },
+  {
+    "id": "jeweler",
+    "name": "Royal Street Jewelers",
+    "line": "Jeweler · Rings, heirloom resets",
+    "hood": "French Quarter",
+    "bio": "Bands and heirloom resets from a 1920s shop. Lab-certified stones · lifetime cleaning. Based in French Quarter, 30 years in, 900 Encore nights.",
+    "packages": [
+      ["Band fitting + engraving · free", 1, 0],
+      ["Custom band pair", 1, 2400]
+    ]
+  },
+  {
+    "id": "weddingdj",
+    "name": "Ceremony Sound",
+    "line": "Ceremony audio · Mics, music",
+    "hood": "Uptown",
+    "bio": "Two lav mics and your processional, so the vows are heard. Battery PA for parks · pairs with any reception DJ. Based in Uptown, 7 years in, 340 Encore nights.",
+    "packages": [
+      ["Ceremony audio", 2, 600],
+      ["Ceremony + cocktail music", 4, 950]
+    ]
+  },
+  {
+    "id": "honeymoon",
+    "name": "Encore Travel Desk",
+    "line": "Honeymoon planning · Concierge",
+    "hood": "CBD",
+    "bio": "Books the honeymoon while you book the band. IATA-accredited partner · no markup on fares. Based in CBD, 4 years in, 180 Encore nights.",
+    "packages": [
+      ["Itinerary design", 3, 350],
+      ["Full booking service", 6, 900]
+    ]
+  },
+  {
+    "id": "agent3",
+    "name": "Bayou Booking · Marcus Hale",
+    "line": "Booking agent · Festivals, residencies",
+    "hood": "Tremé",
+    "bio": "Routes touring acts through hotels and festivals. Represents 9 acts · exclusive dates on request. Based in Tremé, 12 years in, 520 Encore nights.",
+    "packages": [
+      ["Residency booking", 6, 1500],
+      ["Festival stage · 5 acts", 10, 4000]
+    ]
+  },
+  {
+    "id": "agent4",
+    "name": "Crescent Culinary Agency",
+    "line": "Chef & bartender agency",
+    "hood": "CBD",
+    "bio": "Private chefs and bar teams for the whole weekend. ServSafe-certified roster · W-9s on file. Based in CBD, 8 years in, 300 Encore nights.",
+    "packages": [
+      ["Weekend chef team", 20, 3200],
+      ["Bar + chef staffing", 8, 1800]
+    ]
+  },
+  {
+    "id": "bluegrass",
+    "name": "Levee Stringband",
+    "line": "Bluegrass · Acoustic",
+    "hood": "Mid-City",
+    "bio": "Banjo, fiddle and a bass that keeps the porch moving. Acoustic or one DI each · outdoor-friendly. Based in Mid-City, 8 years in, 260 Encore nights.",
+    "packages": [
+      ["Set · 2 hrs", 2, 1200],
+      ["Full night", 4, 2000]
+    ]
+  },
+  {
+    "id": "steeldrum",
+    "name": "Island Current",
+    "line": "Steel drums · Calypso, pop",
+    "hood": "Kenner",
+    "bio": "Steel pans for the pool deck and the cocktail hour. Shade required · 15A circuit. Based in Kenner, 10 years in, 330 Encore nights.",
+    "packages": [
+      ["Solo pan · 2 hrs", 2, 600],
+      ["Trio · 3 hrs", 3, 1400]
+    ]
+  },
+  {
+    "id": "mx1",
+    "name": "Théo Marchand",
+    "line": "Mixologist · Craft cocktails, tasting flights",
+    "hood": "French Quarter",
+    "bio": "Former head bartender at a Carondelet Street hotel bar. Designs the menu with you, batches ahead, and works the rail all night with a barback.",
+    "packages": [
+      ["Signature menu · 3 drinks", 4, 1400],
+      ["Full craft bar · 7 drinks", 5, 2200]
+    ]
+  },
+  {
+    "id": "mx2",
+    "name": "Imani Okafor",
+    "line": "Mixologist · Rum, tiki, tropical",
+    "hood": "Bywater",
+    "bio": "Rum-forward menus, house syrups, fresh juice pressed on site. Brings the ice program.",
+    "packages": [
+      ["Tropical menu · 4 drinks", 4, 1200],
+      ["Tiki bar + punch bowls", 5, 1800]
+    ]
+  },
+  {
+    "id": "mx3",
+    "name": "The Still Room",
+    "line": "Mixology duo · Spirit-free and low-ABV",
+    "hood": "Marigny",
+    "bio": "A full zero-proof and low-ABV program with the same glassware, garnish and ceremony as the main bar.",
+    "packages": [
+      ["Spirit-free bar · 4 drinks", 4, 900],
+      ["Spirit-free + low-ABV · 6 drinks", 5, 1300]
+    ]
+  },
+  {
+    "id": "pl1",
+    "name": "Ruby & Co. Events",
+    "line": "Party planner · Birthdays, bachelorettes",
+    "hood": "Marigny",
+    "bio": "Theme, decor, vendors, timeline and the morning-after cleanup. Ruby books through Encore so every vendor sits on one contract.",
+    "packages": [
+      ["Party design + day-of", 10, 1600],
+      ["Full planning", 30, 4200]
+    ]
+  },
+  {
+    "id": "pl2",
+    "name": "Noa Williams",
+    "line": "Corporate event planner · Launches, offsites",
+    "hood": "CBD",
+    "bio": "AV, run of show, speakers, catering and talent, invoiced to the company with a W-9 on file.",
+    "packages": [
+      ["Run-of-show + day-of", 12, 2400],
+      ["Full production", 40, 9500]
+    ]
+  },
+  {
+    "id": "pl3",
+    "name": "Camille Thibodeaux",
+    "line": "Kids’ party planner · Themes, entertainers",
+    "hood": "Uptown",
+    "bio": "Magicians, face painting, bounce houses, cake, and a plan for the parents too.",
+    "packages": [
+      ["Theme + day-of", 4, 650],
+      ["Full party", 6, 1400]
+    ]
+  },
+  {
+    "id": "agent1",
+    "name": "Crescent Talent · Ava Boudreaux",
+    "line": "Booking agent · Bands, DJs",
+    "hood": "CBD",
+    "bio": "Ava represents twelve New Orleans acts and builds the lineup, the riders and the contracts so you sign once.",
+    "packages": [
+      ["Lineup consult", 1, 300],
+      ["Full-night booking", 6, 1200]
+    ]
+  },
+  {
+    "id": "agent2",
+    "name": "Marcus Hale",
+    "line": "Artist manager · Major acts",
+    "hood": "Uptown",
+    "bio": "Marcus handles offers, counter-offers and settlement for represented artists through the manager portal.",
+    "packages": [
+      ["Offer and negotiation", 2, 800],
+      ["Tour-stop private show", 8, 6000]
+    ]
+  }
+]

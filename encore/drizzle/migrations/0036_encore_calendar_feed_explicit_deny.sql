@@ -1,0 +1,1 @@
+CREATE POLICY calendar_feed_no_client_access ON public.calendar_feed_keys FOR ALL TO anon,authenticated USING(false) WITH CHECK(false); COMMENT ON TABLE public.calendar_feed_keys IS 'Service-only hashed revocable calendar bearer handles; explicit deny policy documents browser isolation.';

@@ -1,0 +1,15 @@
+REVOKE INSERT,UPDATE,DELETE ON public.availability FROM authenticated;
+CREATE FUNCTION private.encore_sign_verified(_contract uuid,_version integer,_actor uuid,_name text,_ip text,_source text) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,private AS $$ DECLARE c public.contracts; b public.bookings; artist_user uuid;BEGIN
+ SELECT * INTO c FROM public.contracts WHERE id=_contract FOR UPDATE;SELECT * INTO b FROM public.bookings WHERE id=c.booking_id FOR UPDATE;SELECT user_id INTO artist_user FROM public.artists WHERE id=b.artist_id;
+ IF c.id IS NULL OR c.current_version<>_version OR c.review_status<>'approved' OR NOT c.terms_ready OR b.status<>'attorney_review' OR (_actor<>b.client_id AND _actor IS DISTINCT FROM artist_user) OR length(trim(_name)) NOT BETWEEN 2 AND 100 OR _source NOT IN ('cf-connecting-ip','unavailable') OR length(_ip)>45 THEN RAISE EXCEPTION 'Approved current terms and participant consent required';END IF;
+ INSERT INTO public.contract_signatures(contract_id,version,user_id,typed_name,consent,ip_address,ip_source) VALUES(c.id,c.current_version,_actor,trim(_name),true,_ip,_source);
+ IF EXISTS(SELECT 1 FROM public.contract_signatures WHERE contract_id=c.id AND version=c.current_version AND user_id=b.client_id) AND EXISTS(SELECT 1 FROM public.contract_signatures WHERE contract_id=c.id AND version=c.current_version AND user_id=artist_user) THEN UPDATE public.bookings SET status='signed' WHERE id=b.id;END IF;
+ INSERT INTO public.audit_log(actor_id,action,entity_type,entity_id,details) VALUES(_actor,'contract_signed_verified','contract',c.id,jsonb_build_object('version',c.current_version,'ipSource',_source));RETURN jsonb_build_object('id',c.id,'ok',true);END $$;
+REVOKE ALL ON FUNCTION private.encore_sign_verified(uuid,integer,uuid,text,text,text) FROM PUBLIC,anon,authenticated;GRANT EXECUTE ON FUNCTION private.encore_sign_verified(uuid,integer,uuid,text,text,text) TO service_role;
+CREATE FUNCTION public.encore_sign_verified(_contract uuid,_version integer,_actor uuid,_name text,_ip text,_source text) RETURNS jsonb LANGUAGE sql SECURITY INVOKER SET search_path=public,private AS $$ SELECT private.encore_sign_verified(_contract,_version,_actor,_name,_ip,_source) $$;
+REVOKE ALL ON FUNCTION public.encore_sign_verified(uuid,integer,uuid,text,text,text) FROM PUBLIC,anon,authenticated;GRANT EXECUTE ON FUNCTION public.encore_sign_verified(uuid,integer,uuid,text,text,text) TO service_role;
+DO $$ DECLARE s text;BEGIN
+SELECT pg_get_functiondef('private.encore_phase_three(text,jsonb)'::regprocedure) INTO s;
+s:=replace(s,'ELSIF _action=''sign'' THEN','ELSIF _action=''sign'' THEN RAISE EXCEPTION ''Use the verified server signature flow'' USING ERRCODE=''42501'';');EXECUTE s;
+SELECT pg_get_functiondef('private.encore_refresh_contract(uuid)'::regprocedure) INTO s;s:=replace(s,'attorney_brief=NULL,brief_error=NULL','attorney_brief=NULL,brief_error=NULL,brief_lease_until=NULL');EXECUTE s;
+END $$;

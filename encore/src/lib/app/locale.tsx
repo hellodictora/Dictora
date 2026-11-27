@@ -1,0 +1,100 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { spanishMain } from "./spanish-main";
+export type Locale = "en" | "es";
+const spanish: Record<string, string> = {
+  Home: "Inicio",
+  Artists: "Artistas",
+  Bookings: "Reservas",
+  Gigs: "Eventos abiertos",
+  Messages: "Mensajes",
+  Account: "Cuenta",
+  "Sign in": "Iniciar sesión",
+  "Sign out": "Cerrar sesión",
+  "Founding Artists": "Artistas fundadores",
+  Journal: "Revista",
+  "Main navigation": "Navegación principal",
+  "Mobile navigation": "Navegación móvil",
+  "Skip to content": "Ir al contenido",
+  "Event checklist": "Lista del evento",
+  "Events & bundles": "Eventos y conjuntos",
+  "Plans & companies": "Planes y empresas",
+  "Revenue & partners": "Ingresos y socios",
+  "Artist workspace": "Espacio del artista",
+  Operations: "Operaciones",
+  Health: "Estado",
+  "Assigned reviews": "Revisiones asignadas",
+  Disputes: "Disputas",
+  Wishlists: "Favoritos",
+  Notifications: "Notificaciones",
+  "Editorial desk": "Mesa editorial",
+  Recruitment: "Reclutamiento",
+  "Make it an Encore.": "Hazlo con Encore.",
+  "Sign in to request a booking": "Inicia sesión para solicitar una reserva",
+  "Artist & selected add-ons": "Artista y extras seleccionados",
+  "Encore fee": "Tarifa de Encore",
+  Taxes: "Impuestos",
+  Travel: "Traslado",
+  "Provisional client subtotal": "Subtotal provisional del cliente",
+  "Provisional deposit at signing": "Depósito provisional al firmar",
+  "Final total": "Total final",
+  Pending: "Pendiente",
+  "Balance due before the event. Pending tax and travel are not included.":
+    "Saldo pendiente antes del evento. No se incluyen impuestos ni traslado pendientes.",
+  "Request first. Review the artist’s quote before accepting.":
+    "Solicita primero. Revisa la propuesta del artista antes de aceptar.",
+  Package: "Paquete",
+  Date: "Fecha",
+  Time: "Hora",
+  Guests: "Invitados",
+  "Event type": "Tipo de evento",
+  Venue: "Lugar",
+  "Add-ons": "Extras",
+  Notes: "Notas",
+  "Request to book": "Solicitar reserva",
+  "Sending request…": "Enviando solicitud…",
+  "Same price for every client. VIP changes perks only. No payment is taken.":
+    "El mismo precio para cada cliente. VIP solo cambia los beneficios. No se cobra ningún pago.",
+  "Booking requests are available in the client view.":
+    "Las solicitudes de reserva están disponibles en la vista del cliente.",
+  "Loading Encore…": "Cargando Encore…",
+  "Try again": "Intentar de nuevo",
+  "Encore home": "Inicio de Encore",
+  "We couldn’t load this page": "No pudimos cargar esta página",
+  "Your saved work is safe. Please try again in a moment.":
+    "Tu trabajo guardado está seguro. Inténtalo de nuevo en un momento.",
+  "This encore couldn’t be found": "No se encontró esta página",
+  "The page may have moved or is no longer available.":
+    "La página puede haberse movido o ya no está disponible.",
+  "Privacy choices": "Opciones de privacidad",
+  "Your privacy choices": "Tus opciones de privacidad",
+  "Optional analytics": "Analítica opcional",
+  "Marketing measurement": "Medición de marketing",
+  "Reject optional": "Rechazar opcionales",
+  "Save choices": "Guardar opciones",
+};
+export function translate(locale: Locale, value: string) {
+  return locale === "es" ? (spanish[value] ?? spanishMain[value] ?? value) : value;
+}
+const Context = createContext<Locale>("en");
+export function LocaleProvider({ children, locale }: { children: ReactNode; locale?: Locale }) {
+  const [visitor, setVisitor] = useState<Locale>("en");
+  useEffect(() => {
+    try {
+      setVisitor(localStorage.getItem("encore-locale") === "es" ? "es" : "en");
+    } catch {
+      /* Default English. */
+    }
+  }, []);
+  return <Context value={locale ?? visitor}>{children}</Context>;
+}
+export function useLocale() {
+  const locale = useContext(Context);
+  return { locale, t: (value: string | undefined) => translate(locale, value ?? "") };
+}
+export function saveVisitorLocale(value: Locale) {
+  try {
+    localStorage.setItem("encore-locale", value);
+  } catch {
+    /* Optional preference. */
+  }
+}

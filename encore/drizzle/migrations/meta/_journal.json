@@ -1,0 +1,461 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1793318148950,
+      "tag": "0000_encore_phase_one_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793318213271,
+      "tag": "0001_isolate_encore_security_helpers",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793318720828,
+      "tag": "0002_enforce_terminal_booking_states",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793320081226,
+      "tag": "0003_encore_phase_two_marketplace",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793320644135,
+      "tag": "0004_encore_review_projection_and_input_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793323189203,
+      "tag": "0005_encore_phase_three_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793323260813,
+      "tag": "0006_encore_phase_three_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793323780479,
+      "tag": "0007_encore_phase_three_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793324093812,
+      "tag": "0008_fix_contract_template_selection",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793325278470,
+      "tag": "0009_encore_phase_three_completion",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793325585909,
+      "tag": "0010_encore_completion_isolation_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793325832494,
+      "tag": "0011_encore_verified_signature_and_calendar_isolation",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793326807200,
+      "tag": "0012_encore_phase_four_notifications_journal",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793326857173,
+      "tag": "0013_encore_journal_storage_event_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793327431977,
+      "tag": "0014_encore_notification_preferences_validation",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1793328330367,
+      "tag": "0015_encore_production_access_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793329048250,
+      "tag": "0016_encore_explicit_evidence_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793329552106,
+      "tag": "0017_encore_phase_five_limits_consent_health",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793329627190,
+      "tag": "0018_encore_durable_signup_acknowledgments",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793329877349,
+      "tag": "0019_encore_legal_mutation_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793330549196,
+      "tag": "0020_encore_rate_windows_service_policy",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793337245187,
+      "tag": "0021_encore_profit_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793337292711,
+      "tag": "0022_encore_profit_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793337351010,
+      "tag": "0023_encore_profit_reports_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793337565251,
+      "tag": "0024_encore_profit_pending_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1793338113309,
+      "tag": "0025_encore_profit_read_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793339560028,
+      "tag": "0026_profit_completion_pricing_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1793339691284,
+      "tag": "0027_profit_partner_edit_action",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1794061491538,
+      "tag": "0028_encore_founding_artists",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1794061519194,
+      "tag": "0029_founding_onboarding_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1794061772468,
+      "tag": "0030_founding_legal_and_rejection_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794087518993,
+      "tag": "0031_encore_mobile_devices_account_closure",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794087550623,
+      "tag": "0032_encore_mobile_closed_identity_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794088042108,
+      "tag": "0033_encore_closed_account_private_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1794089902623,
+      "tag": "0034_encore_integration_preferences_markets",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1794090230319,
+      "tag": "0035_encore_private_calendar_feeds",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794090494766,
+      "tag": "0036_encore_calendar_feed_explicit_deny",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794090742753,
+      "tag": "0037_encore_growth_attribution",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794090893366,
+      "tag": "0038_encore_sms_suppression",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1794091086157,
+      "tag": "0039_encore_per_user_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1794091888100,
+      "tag": "0040_encore_social_deletion_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1794091996891,
+      "tag": "0041_encore_google_calendar_sync_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1794092097272,
+      "tag": "0042_encore_calendar_explicit_browser_denial",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1794092169486,
+      "tag": "0043_encore_connector_service_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1794092187756,
+      "tag": "0044_encore_sms_verification_delivery_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1794092881773,
+      "tag": "0045_encore_phase9_connection_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1794093121467,
+      "tag": "0046_encore_cursor_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1794093343578,
+      "tag": "0047_encore_job_cursor_and_event_day",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1794093365518,
+      "tag": "0048_encore_event_day_audit_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1794093488393,
+      "tag": "0049_encore_integration_explicit_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1794094347396,
+      "tag": "0050_encore_phase10_cases_support_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1794094510427,
+      "tag": "0051_encore_operations_execution_and_block_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1794094565073,
+      "tag": "0052_encore_operations_legal_template_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1794094752729,
+      "tag": "0053_encore_operations_direct_call_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1794095053318,
+      "tag": "0054_encore_operations_counterpart_alias",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1794095402233,
+      "tag": "0055_encore_amendment_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1794095433871,
+      "tag": "0056_encore_amendment_execution",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1794095454406,
+      "tag": "0057_encore_support_clocks_and_review_corrections",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1794095573107,
+      "tag": "0058_encore_amendment_redline_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1794095627849,
+      "tag": "0059_encore_pending_operations_snapshot",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1794095719182,
+      "tag": "0060_encore_no_show_and_credit_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1794095901754,
+      "tag": "0061_encore_amendment_terminal_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1794096358572,
+      "tag": "0062_encore_severity_business_sla_governance",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1794096429449,
+      "tag": "0063_encore_method_aware_ledger_structure",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1794096531160,
+      "tag": "0064_encore_sanction_actor_guard",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+CREATE POLICY rate_windows_service ON public.encore_rate_windows FOR ALL TO service_role USING(true) WITH CHECK(true);

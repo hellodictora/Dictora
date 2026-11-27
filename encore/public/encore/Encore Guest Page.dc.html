@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+<style id="a11y-patch">
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid #8A6D35 !important; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<style>
+.leaflet-tile{filter:saturate(.35) brightness(1.04) contrast(.95)}.leaflet-marker-icon{background:none;border:0}
+body{margin:0;background:#14202E;font-family:Inter,system-ui,sans-serif;color:#14202E}
+a{color:#14202E}a:hover{color:#8A6D35}
+@keyframes en-orb{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(200,169,106,.45)}50%{transform:scale(1.06);box-shadow:0 0 0 6px rgba(200,169,106,0)}}
+@keyframes en-pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</helmet>
+<div style="max-width:520px;margin:0 auto;min-height:100vh;background:#FBF9F5;display:flex;flex-direction:column">
+  <div style="position:relative;height:300px;background:#14202E;overflow:hidden">
+    <img src="assets/media/band.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55">
+    <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,32,46,.1) 0%,rgba(20,32,46,.92) 100%)"></div>
+    <div style="position:absolute;left:22px;right:22px;bottom:22px;color:#F4F1EA">
+      <div style="display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#C8A96A;font-weight:600"><img src="assets/brand/encore-mark-brass.svg" alt="" style="width:16px;height:16px">You're invited</div>
+      <h1 style="margin:8px 0 0;font-family:'DM Serif Display',Georgia,serif;font-size:36px;line-height:1.02;font-weight:400;text-wrap:balance">Dana &amp; Marcus · Ten years</h1>
+      <div style="font-size:14px;opacity:.85;margin-top:8px">Saturday, November 14 · 7:00 PM · The Copper Room, Marigny</div>
+    </div>
+  </div>
+
+  <div style="padding:20px 22px 0;display:flex;gap:10px">
+    <button onClick="{{ rsvp.yes }}" style="flex:1;height:48px;border-radius:12px;border:0;background:{{ rsvp.yesBg }};color:{{ rsvp.yesFg }};font-size:15px;font-weight:600;cursor:pointer;font-family:inherit">{{ rsvp.yesLabel }}</button>
+    <button onClick="{{ rsvp.no }}" style="height:48px;padding:0 18px;border-radius:12px;border:1px solid rgba(20,32,46,.25);background:{{ rsvp.noBg }};color:#14202E;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit">Can't make it</button>
+    <button onClick="{{ addCal }}" aria-label="Add to calendar" style="width:48px;height:48px;border-radius:12px;border:1px solid rgba(20,32,46,.25);background:none;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14202E" stroke-width="2" stroke-linecap="round"><path d="M8 2v4M16 2v4M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM12 13v6M9 16h6"></path></svg></button>
+  </div>
+
+  <div style="margin:18px 22px 0;padding:18px;border-radius:18px;background:#fff;border:1px solid rgba(20,32,46,.12);display:flex;gap:16px;align-items:center">
+    <div style="width:112px;height:112px;flex-shrink:0;display:grid;grid-template-columns:repeat(21,1fr);gap:0;padding:6px;background:#fff;border:1px solid rgba(20,32,46,.12);border-radius:8px"><sc-for list="{{ qr }}" as="c" hint-placeholder-count="0"><span style="display:block;aspect-ratio:1;background:{{ c }}"></span></sc-for></div>
+    <div style="flex:1;min-width:0"><div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8A6D35;font-weight:600">Your door pass</div><div style="font-family:'DM Serif Display',Georgia,serif;font-size:22px;line-height:1.1;margin-top:4px">{{ guestName }}</div><div style="font-size:12px;color:#5d6470;margin-top:4px">{{ passLine }}</div><div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;font-weight:600;color:{{ checkColor }}"><span style="width:8px;height:8px;border-radius:999px;background:{{ checkColor }};animation:{{ checkAnim }}"></span>{{ checkLabel }}</div></div>
+  </div>
+  <div style="padding:10px 22px 0"><button onClick="{{ simulateScan }}" style="width:100%;height:40px;border-radius:10px;border:1px dashed rgba(20,32,46,.3);background:none;font-size:12px;font-weight:600;color:#5d6470;cursor:pointer;font-family:inherit">{{ scanLabel }}</button></div>
+
+  <div style="padding:26px 22px 0">
+    <div style="font-family:'DM Serif Display',Georgia,serif;font-size:24px">Tonight's lineup</div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+      <sc-for list="{{ lineup }}" as="l" hint-placeholder-count="4">
+        <div style="display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:#fff;border:1px solid rgba(20,32,46,.12)"><span style="width:56px;height:56px;border-radius:12px;flex-shrink:0;display:block;background:#EFEBE3 url({{ l.bg }}) center top / cover no-repeat"></span><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ l.name }}</div><div style="font-size:12px;color:#5d6470;margin-top:2px">{{ l.line }}</div></div><div style="text-align:right;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:6px"><div><div style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums">{{ l.when }}</div><div style="font-size:11px;color:{{ l.stateColor }};margin-top:2px">{{ l.state }}</div></div><a href="{{ l.bookHref }}" style="height:30px;padding:0 10px;border-radius:999px;background:#14202E;color:#F4F1EA;font-size:11px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap">Book this act</a></div></div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="padding:26px 22px 0">
+    <div style="font-family:'DM Serif Display',Georgia,serif;font-size:24px">Run of show</div>
+    <div style="margin-top:12px;display:flex;flex-direction:column">
+      <sc-for list="{{ run }}" as="r" hint-placeholder-count="6"><div style="display:flex;gap:14px;padding:10px 0;border-bottom:1px solid rgba(20,32,46,.1);font-size:14px"><span style="width:72px;font-variant-numeric:tabular-nums;color:{{ r.timeColor }};font-weight:{{ r.w }}">{{ r.t }}</span><span style="flex:1;color:{{ r.color }}">{{ r.what }}</span><span style="font-size:11px;color:#8A6D35;font-weight:600;display:{{ r.nowDisplay }}">Now</span></div></sc-for>
+    </div>
+  </div>
+
+  <div style="padding:26px 22px 0">
+    <div style="font-family:'DM Serif Display',Georgia,serif;font-size:24px">Getting there</div>
+    <div style="margin-top:12px;border-radius:16px;overflow:hidden;border:1px solid rgba(20,32,46,.12)"><div ref="{{ mapRef }}" role="img" aria-label="Map · The Copper Room, Marigny" style="width:100%;height:200px;display:block;background:#EDE9E0"></div><div style="padding:12px 14px;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font-size:14px;font-weight:600">The Copper Room</div><div style="font-size:12px;color:#5d6470">2120 Chartres St, Marigny · doors 6:30 PM · streetcar to Elysian Fields</div></div><button onClick="{{ directions }}" style="height:36px;padding:0 12px;border-radius:999px;border:0;background:#14202E;color:#F4F1EA;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">Directions</button></div></div>
+  </div>
+
+  <div style="padding:26px 22px 0">
+    <div style="font-family:'DM Serif Display',Georgia,serif;font-size:24px">Your dinner</div>
+    <div style="font-size:13px;color:#5d6470;margin-top:4px">Chef Ana Ruiz is cooking five courses. Tell her what to avoid; the headcount locks Nov 7.</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px"><sc-for list="{{ diet }}" as="d" hint-placeholder-count="6"><button onClick="{{ d.pick }}" style="height:36px;padding:0 13px;border-radius:999px;border:1px solid {{ d.border }};background:{{ d.bg }};color:{{ d.color }};font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">{{ d.label }}</button></sc-for></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><input value="{{ dietNote }}" onChange="{{ onDietNote }}" placeholder="Anything else · e.g. severe shellfish allergy" aria-label="Dietary note or allergy" style="flex:1;min-width:0;height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(20,32,46,.22);background:#fff;font-size:14px;font-family:inherit;color:#14202E;outline:none"><button onClick="{{ saveDiet }}" style="height:44px;padding:0 16px;border-radius:12px;border:0;background:#14202E;color:#F4F1EA;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">{{ dietLabel }}</button></div>
+  </div>
+
+  <div style="padding:26px 22px 0">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-family:'DM Serif Display',Georgia,serif;font-size:24px">Tip the artists</div><span style="font-size:12px;color:#5d6470">100% to them · settles with the night</span></div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px"><sc-for list="{{ tipRows }}" as="t" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:#fff;border:1px solid rgba(20,32,46,.12)"><span style="width:44px;height:44px;border-radius:999px;flex-shrink:0;display:block;background:#EFEBE3 url({{ t.bg }}) center top / cover no-repeat"></span><span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:600">{{ t.name }}</span><span style="display:block;font-size:12px;color:#5d6470">{{ t.sub }}</span></span><span style="display:flex;gap:6px"><sc-for list="{{ t.amts }}" as="a" hint-placeholder-count="3"><button onClick="{{ a.pick }}" style="height:34px;padding:0 10px;border-radius:999px;border:1px solid {{ a.border }};background:{{ a.bg }};color:{{ a.color }};font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">{{ a.label }}</button></sc-for></span></div></sc-for></div>
+  </div>
+
+  <div style="padding:26px 22px 0">
+    <div style="font-family:'DM Serif Display',Georgia,serif;font-size:24px">Take something home</div>
+    <div style="font-size:13px;color:#5d6470;margin-top:4px">Tasha’s merch table, from your phone. Pick up at the bar or ship it.</div>
+    <div class="nsb" style="display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:12px -22px 0;padding:0 22px"><sc-for list="{{ merch }}" as="m" hint-placeholder-count="3"><div style="flex:none;width:150px;border-radius:16px;background:#fff;border:1px solid rgba(20,32,46,.12);overflow:hidden"><span style="display:block;height:110px;background:{{ m.swatch }}"></span><div style="padding:10px 12px 12px"><div style="font-size:13px;font-weight:600;line-height:1.25">{{ m.name }}</div><div style="font-size:12px;color:#5d6470;margin-top:2px">{{ m.price }} · {{ m.left }} left</div><button onClick="{{ m.buy }}" style="margin-top:8px;width:100%;height:34px;border-radius:999px;border:0;background:{{ m.btnBg }};color:{{ m.btnFg }};font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">{{ m.btn }}</button></div></div></sc-for></div>
+  </div>
+
+  <div style="padding:26px 22px 0">
+    <div style="font-family:'DM Serif Display',Georgia,serif;font-size:24px">Requests for the band</div>
+    <div style="font-size:13px;color:#5d6470;margin-top:4px">One song each. The Velvet Hours read the list before the second set.</div>
+    <div style="display:flex;gap:8px;margin-top:12px"><input value="{{ song }}" onChange="{{ onSong }}" onKeyDown="{{ onSongKey }}" placeholder="Song and artist" aria-label="Song and artist" style="flex:1;min-width:0;height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(20,32,46,.22);background:#fff;font-size:14px;font-family:inherit;color:#14202E;outline:none"><button onClick="{{ addSong }}" style="height:44px;padding:0 16px;border-radius:12px;border:0;background:#14202E;color:#F4F1EA;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">Add</button></div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:12px"><sc-for list="{{ songs }}" as="s" hint-placeholder-count="0"><div style="display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:#EFEBE3;font-size:13px"><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.text }}</span><span style="color:#5d6470;flex-shrink:0">{{ s.who }}</span></div></sc-for></div>
+  </div>
+
+  <div style="margin:30px 22px 40px;padding:20px;border-radius:18px;background:#14202E;color:#F4F1EA;display:flex;align-items:center;gap:14px"><span style="width:30px;height:30px;border-radius:999px;background:radial-gradient(circle at 35% 35%,#F4F1EA 0%,#C8A96A 40%,#8A6D35 100%);animation:en-orb 2.6s ease-in-out infinite;flex-shrink:0;display:block"></span><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">Booked through Encore</div><div style="font-size:12px;opacity:.78;margin-top:2px">Every act tonight is verified, contracted and insured. Book any of them for your own night and Dana gets $50 toward her next one; so do you.</div></div><a href="Encore Mobile.dc.html" style="height:36px;padding:0 14px;border-radius:999px;background:#F4F1EA;color:#14202E;font-size:12px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap">Open Encore</a></div>
+
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:12px 18px;border-radius:999px;background:#14202E;color:#F4F1EA;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(20,32,46,.3);animation:en-pop .25s ease both;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis">{{ toastMsg }}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  mapRef = React.createRef();
+  postMap() { const el = this.mapRef.current; if (!el || !window.L || this._map) return; const L = window.L; const p = [29.9640, -90.0570]; this._map = L.map(el, { zoomControl: false, dragging: false, scrollWheelZoom: false, touchZoom: false, doubleClickZoom: false, attributionControl: true }).setView(p, 15); L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 19 }).addTo(this._map); L.marker(p, { icon: L.divIcon({ html: '<div style="width:30px;height:30px;border-radius:8px;background:#14202E;border:2px solid #FBF9F5;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F4F1EA" stroke-width="2" stroke-linejoin="round"><path d="M3 21V9l9-6 9 6v12zM9 21v-7h6v7"></path></svg></div>', iconSize: [0, 0] }), interactive: false }).addTo(this._map); setTimeout(() => this._map && this._map.invalidateSize(), 50); }
+  componentDidMount() { setTimeout(() => this.postMap(), 300); setTimeout(() => this.postMap(), 1500); }
+  state = { diet: {}, dietNote: '', dietSaved: false, tips: {}, bought: {}, rsvp: null, checked: false, song: '', songs: [['At Last · Etta James', 'Priya'], ['September · Earth, Wind & Fire', 'Marcus']], toastMsg: '' };
+  toast(m) { clearTimeout(this._t); this.setState({ toastMsg: m }); this._t = setTimeout(() => this.setState({ toastMsg: '' }), 2400); }
+  renderVals() {
+    const S = this.state, ink = '#14202E', mute = '#5d6470';
+    // Deterministic QR-like pattern (21x21) with finder squares. Visual stand-in for a real code encoding the pass id.
+    const seed = 'ENC-0114-GUEST-0042'; let x = 7; const rnd = () => { x = (x * 48271) % 2147483647; return x / 2147483647; }; for (const c of seed) x = (x * 31 + c.charCodeAt(0)) % 2147483647;
+    const inFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c > 13) || (r > 13 && c < 7);
+    const finder = (r, c) => { const rr = r % 7 === r ? r : r - 14, cc = c < 7 ? c : c - 14; const R = r < 7 ? r : r - 14, C = c < 7 ? c : c - 14; const edge = R === 0 || R === 6 || C === 0 || C === 6, core = R >= 2 && R <= 4 && C >= 2 && C <= 4; return edge || core; };
+    const qr = []; for (let r = 0; r < 21; r++) for (let c = 0; c < 21; c++) qr.push(inFinder(r, c) ? (finder(r, c) ? ink : '#fff') : (rnd() > .52 ? ink : '#fff'));
+    const rsvp = { yesLabel: S.rsvp === 'yes' ? 'You’re coming' : 'I’ll be there', yesBg: S.rsvp === 'yes' ? ink : '#EFEBE3', yesFg: S.rsvp === 'yes' ? '#F4F1EA' : ink, noBg: S.rsvp === 'no' ? '#EFEBE3' : 'none', yes: () => { this.setState({ rsvp: 'yes' }); this.toast('RSVP sent to Dana. Your pass is below.'); }, no: () => { this.setState({ rsvp: 'no' }); this.toast('Dana will know. The pass stays, in case plans change.'); } };
+    const lineup = [['tasha', 'Tasha Monroe', 'Jazz vocalist · dinner set', '7:30 PM', 'Checked in', '#2f6b48'], ['velvet', 'The Velvet Hours', 'Band · first dance and two sets', '8:15 PM', 'Soundcheck done', '#2f6b48'], ['malik', 'Malik Sterling', 'Sax · cocktail hour', '7:20 PM', 'Shifted +20 min', '#8A6D35'], ['barlab', 'Bar Lab', 'Craft bar · all night', '6:30 PM', 'ETA 5:45 PM', '#8A6D35'], ['ana', 'Chef Ana Ruiz', 'Five courses', '7:45 PM', 'In the kitchen', '#2f6b48']].map(([id, name, line, when, state, stateColor]) => ({ name, line, when, state, stateColor, bg: '"assets/photos/' + id + '.jpg"', bookHref: 'Encore Mobile.dc.html?act=' + id + '&ref=guest-0114' }));
+    const run = [['6:30 PM', 'Doors · Bar Lab opens the rail', 0], ['7:00 PM', 'Cocktails · Malik on the terrace', 0], ['7:45 PM', 'Dinner · Tasha sings standards', 1], ['8:45 PM', 'First dance · The Velvet Hours', 0], ['9:00 PM', 'Set one', 0], ['10:15 PM', 'Set two · requests', 0], ['11:30 PM', 'Last song · cars from 10:45', 0]].map(([t, what, now]) => ({ t, what, nowDisplay: now ? 'inline' : 'none', w: now ? 600 : 400, timeColor: now ? '#8A6D35' : mute, color: ink }));
+    const sel = on => ({ border: on ? ink : 'rgba(20,32,46,.2)', bg: on ? ink : 'transparent', color: on ? '#F4F1EA' : ink });
+    const diet = ['Vegetarian', 'Vegan', 'Gluten-free', 'No shellfish', 'No nuts', 'Halal', 'Kosher-style', 'Dairy-free'].map(label => ({ label, ...sel(!!S.diet[label]), pick: () => this.setState(s => { const d = { ...s.diet }; if (d[label]) delete d[label]; else d[label] = 1; return { diet: d, dietSaved: false }; }) }));
+    const tipRows = [['tasha', 'Tasha Monroe', 'Dinner set · 7:30 PM'], ['velvet', 'The Velvet Hours', 'First dance and two sets'], ['barlab', 'Bar Lab', 'Kai and the bar team']].map(([id, name, sub]) => ({ name, sub, bg: '"assets/photos/' + id + '.jpg"', amts: [10, 20, 50].map(v => ({ label: '$' + v, ...sel(S.tips[id] === v), pick: () => { this.setState(s => ({ tips: { ...s.tips, [id]: s.tips[id] === v ? 0 : v } })); if (S.tips[id] !== v) this.toast('$' + v + ' tip to ' + name.split(' ')[0] + ' · charged with your card on file after the show.'); } })) }));
+    const merch = [['vinyl', '“Frenchmen” vinyl', 30, 12, '#14202E'], ['tee', 'Tour tee', 25, 28, '#8A6D35'], ['poster', 'Signed poster', 15, 40, '#2F6B48']].map(([id, name, price, stock, swatch]) => { const b = S.bought[id] || 0; return { name, price: '$' + price, left: stock - b, swatch, btn: b ? 'Added · ' + b : 'Buy', btnBg: b ? '#EFEBE3' : ink, btnFg: b ? ink : '#F4F1EA', buy: () => { this.setState(s => ({ bought: { ...s.bought, [id]: (s.bought[id] || 0) + 1 } })); this.toast(name + ' · pick up at the bar or ship for $6.'); } }; });
+    return { diet, dietNote: S.dietNote, onDietNote: e => this.setState({ dietNote: e.target.value, dietSaved: false }), dietLabel: S.dietSaved ? 'Sent to the chef' : 'Save', saveDiet: () => { this.setState({ dietSaved: true }); this.toast('Chef Ana has it · ' + (Object.keys(S.diet).join(', ') || 'no restrictions') + (S.dietNote ? ' · ' + S.dietNote : '')); }, tipRows, merch, mapRef: this.mapRef, onMapLoad: () => this.postMap(), qr, rsvp, guestName: 'Priya Shah', passLine: 'Table 4 · +1 · pass ENC-0114-0042', checkColor: S.checked ? '#2f6b48' : '#8A6D35', checkAnim: S.checked ? 'none' : 'en-orb 1.8s ease-in-out infinite', checkLabel: S.checked ? 'Checked in · 6:52 PM' : 'Show this at the door', scanLabel: S.checked ? 'Scanned by the door host' : 'Simulate the door scan', simulateScan: () => { if (!S.checked) { this.setState({ checked: true }); this.toast('Welcome, Priya. Table 4 is to the left of the stage.'); } },
+      addCal: () => this.toast('Added to your calendar · Sat, Nov 14 · 7:00 PM'), directions: () => this.toast('Opens Apple Maps · The Copper Room'), lineup, run,
+      song: S.song, onSong: e => this.setState({ song: e.target.value }), onSongKey: e => { if (e.key === 'Enter') this.addSong(); }, addSong: () => this.addSong(), songs: S.songs.map(([text, who]) => ({ text, who })), hasToast: !!S.toastMsg, toastMsg: S.toastMsg };
+  }
+  addSong() { const t = this.state.song.trim(); if (!t) return; this.setState(s => ({ song: '', songs: s.songs.concat([[t, 'You']]) })); this.toast('Added. It lands in The Velvet Hours’ set list as a guest request.'); }
+}
+</script>
+</body>
+</html>

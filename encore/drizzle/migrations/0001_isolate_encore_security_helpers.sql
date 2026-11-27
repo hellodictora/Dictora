@@ -1,0 +1,15 @@
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC,anon; GRANT USAGE ON SCHEMA private TO authenticated,service_role;
+ALTER FUNCTION public.has_role(uuid,public.app_role) SET SCHEMA private;
+ALTER FUNCTION public.booking_participant(uuid,uuid) SET SCHEMA private;
+ALTER FUNCTION public.thread_participant(uuid,uuid) SET SCHEMA private;
+CREATE FUNCTION public.has_role(_user_id uuid,_role public.app_role) RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path=public,private AS $$ SELECT private.has_role(auth.uid(),_role) WHERE _user_id=auth.uid() $$;
+REVOKE ALL ON FUNCTION public.has_role(uuid,public.app_role) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.has_role(uuid,public.app_role) TO authenticated,service_role;
+CREATE FUNCTION public.booking_participant(_booking uuid,_user uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path=public,private AS $$ SELECT private.booking_participant(_booking,auth.uid()) WHERE _user=auth.uid() $$;
+REVOKE ALL ON FUNCTION public.booking_participant(uuid,uuid) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.booking_participant(uuid,uuid) TO authenticated,service_role;
+CREATE FUNCTION public.thread_participant(_thread uuid,_user uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path=public,private AS $$ SELECT private.thread_participant(_thread,auth.uid()) WHERE _user=auth.uid() $$;
+REVOKE ALL ON FUNCTION public.thread_participant(uuid,uuid) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.thread_participant(uuid,uuid) TO authenticated,service_role;
+ALTER FUNCTION public.grant_encore_role(uuid,public.app_role) SET SCHEMA private;
+CREATE FUNCTION public.grant_encore_role(_user uuid,_role public.app_role) RETURNS void LANGUAGE sql SECURITY INVOKER SET search_path=public,private AS $$ SELECT private.grant_encore_role(_user,_role) $$;
+REVOKE ALL ON FUNCTION public.grant_encore_role(uuid,public.app_role) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.grant_encore_role(uuid,public.app_role) TO authenticated;
+COMMENT ON SCHEMA private IS 'Unexposed security-definer RLS and role-grant helpers only; application data remains public.';

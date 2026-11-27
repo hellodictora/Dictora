@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+<style id="responsive-patch">
+html,body{overflow-x:clip}
+@media (max-width:430px){
+  [style*="padding:24px"],[style*="padding: 24px"]{padding:8px !important}
+}</style>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#0d1520;font-family:Inter,system-ui,sans-serif;color:#F4F1EA}a{color:#F4F1EA}a:hover{color:#C8A96A}</style>
+<script>window.OM_SCENES = '[{"name":"Title","dur":3,"desc":"The Encore mark and the line settle on ink"},{"name":"Explore","dur":6,"desc":"The phone slides in; rails of DJs and bands scroll past"},{"name":"Profile","dur":7,"desc":"The Velvet Hours profile; guests climb to 120 and the Saturday rate applies to the live quote"},{"name":"Sign","dur":8,"desc":"The Louisiana standard contract; a typed signature, then the deposit pays into escrow"},{"name":"Night","dur":8,"desc":"Night in progress: the soundcheck ticks through and the countdown runs"},{"name":"Close","dur":4,"desc":"The phone leaves; the closing line"}]';</script>
+<script>window.OM_PLAYBACK = '{"mode":"loop"}';</script>
+<script>window.TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{"motionEditor": true}/*EDITMODE-END*/;</script>
+</helmet>
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box">
+  <x-import component-from-global-scope="EncoreWalkthroughApp" from="./animations-v3.jsx ./tweaks-panel.jsx ./encore-walkthrough.jsx ./encore-walkthrough-app.jsx" hint-size="100%,calc(100vw * 9 / 16)"></x-import>
+</div>
+</x-dc>
+</body>
+</html>
