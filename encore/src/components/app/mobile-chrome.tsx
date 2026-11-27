@@ -1,0 +1,354 @@
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
+import {
+  Bell,
+  ChevronDown,
+  Disc3,
+  Feather,
+  MapPin,
+  Menu,
+  Moon,
+  Music,
+  Search,
+  Sun,
+  UserRound,
+  ChefHat,
+  Wine,
+  Sparkles,
+} from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useLocale } from "@/lib/app/locale";
+
+/**
+ * Phone chrome that mirrors the "Encore Mobile" canvas design:
+ * location pill + bell, search pill + theme + avatar, and a five-slot
+ * bottom tab bar with a raised Concierge orb. Rendered below `lg` only;
+ * the desktop header and toolbars are untouched.
+ */
+
+const THEME_KEY = "encore-theme";
+export const THEME_EVENT = "encore-theme-change";
+
+export function readThemeOverride(): "dark" | "light" | null {
+  try {
+    const v = window.localStorage.getItem(THEME_KEY);
+    return v === "dark" || v === "light" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function useDarkState() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const sync = () =>
+      setDark(Boolean(document.querySelector(".encore-app")?.classList.contains("encore-dark")));
+    sync();
+    window.addEventListener(THEME_EVENT, sync);
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    mq.addEventListener("change", sync);
+    return () => {
+      window.removeEventListener(THEME_EVENT, sync);
+      mq.removeEventListener("change", sync);
+    };
+  }, []);
+  const toggle = () => {
+    const next = !dark;
+    try {
+      window.localStorage.setItem(THEME_KEY, next ? "dark" : "light");
+    } catch {
+      /* storage unavailable: still flip for this view */
+    }
+    document
+      .querySelectorAll(".encore-app")
+      .forEach((el) => el.classList.toggle("encore-dark", next));
+    window.dispatchEvent(new Event(THEME_EVENT));
+    setDark(next);
+  };
+  return { dark, toggle };
+}
+
+const avatar =
+  "grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-[var(--encore-brass-light)] ring-offset-2 ring-offset-background";
+const pill =
+  "inline-flex items-center gap-1.5 rounded-full border border-border bg-background/90 shadow-sm backdrop-blur";
+
+export function MobileTopBar({
+  unread = 0,
+  signedIn,
+  onMenu,
+  extra,
+}: {
+  unread?: number;
+  signedIn: boolean;
+  onMenu?: () => void;
+  extra?: ReactNode;
+}) {
+  const { t } = useLocale();
+  const { dark, toggle } = useDarkState();
+  return (
+    <div className="encore-mobile-top px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] lg:hidden">
+      <div className="flex items-center justify-between gap-2">
+        <Link
+          to="/app/artists"
+          className={`${pill} h-9 px-3 text-sm font-medium`}
+          aria-label={t("Market: New Orleans")}
+        >
+          <MapPin className="size-3.5 text-[var(--encore-brass)]" />
+          New Orleans
+          <ChevronDown className="size-3.5" />
+        </Link>
+        <div className="flex items-center gap-1">
+          {extra}
+          {signedIn && (
+            <Link
+              to="/app/notifications"
+              aria-label={`${t("Notifications")}, ${unread} unread`}
+              className="relative grid size-11 place-items-center rounded-full"
+            >
+              <Bell className="size-5" />
+              {unread > 0 && (
+                <span className="absolute right-1 top-1 min-w-5 rounded-full bg-[var(--encore-alert)] px-1 text-center text-[10px] font-semibold leading-5 text-white">
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              )}
+            </Link>
+          )}
+          {onMenu && (
+            <button
+              type="button"
+              onClick={onMenu}
+              aria-label={t("More")}
+              className="grid size-11 place-items-center rounded-full"
+            >
+              <Menu className="size-5" />
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="mt-3 flex items-center gap-2">
+        <Link
+          to="/app/artists"
+          className={`${pill} h-12 min-w-0 flex-1 px-4 text-[15px] font-medium shadow-md`}
+        >
+          <Search className="size-4 shrink-0" />
+          <span className="truncate">{t("Find talent for your event")}</span>
+        </Link>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={dark ? t("Use light theme") : t("Use dark theme")}
+          aria-pressed={dark}
+          className={`${pill} size-12 shrink-0 justify-center`}
+        >
+          {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+        </button>
+        {signedIn ? (
+          <Link to="/app/account" aria-label={t("Account")} className={avatar}>
+            <UserRound className="size-5" />
+          </Link>
+        ) : (
+          <Link
+            to="/auth"
+            search={{ returnTo: "/app" }}
+            aria-label={t("Sign in")}
+            className={avatar}
+          >
+            <UserRound className="size-5" />
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const categories = [
+  { key: "music", label: "Live music", icon: Music },
+  { key: "dj", label: "DJs", icon: Disc3 },
+  { key: "food", label: "Private chefs", icon: ChefHat },
+  { key: "bar", label: "Mixologists", icon: Wine },
+  { key: "cabaret", label: "Burlesque", icon: Sparkles },
+] as const;
+
+/** Icon category strip with a brass underline, as on the mobile Explore tab. */
+export function MobileCategoryTabs() {
+  const { t } = useLocale();
+  return (
+    <nav
+      aria-label={t("Artist categories")}
+      className="encore-scroll-row -mx-5 mb-5 flex gap-6 overflow-x-auto border-b border-border px-5 lg:hidden"
+    >
+      <Link
+        to="/app/artists"
+        className="flex shrink-0 flex-col items-center gap-1.5 border-b-2 border-foreground pb-2.5 pt-1 text-sm font-semibold"
+      >
+        <Music className="size-7" strokeWidth={1.5} />
+        {t("Artists")}
+      </Link>
+      {categories.map(({ key, label, icon: Icon }) => (
+        <Link
+          key={key}
+          to="/app/artists"
+          search={{ category: key }}
+          className="flex shrink-0 flex-col items-center gap-1.5 border-b-2 border-transparent pb-2.5 pt-1 text-sm text-muted-foreground"
+        >
+          <Icon className="size-7" strokeWidth={1.5} />
+          {t(label)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export type TabItem = {
+  to: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  badge?: boolean;
+  search?: Record<string, string | undefined>;
+};
+
+/** Five-slot bottom bar; the middle slot is the raised Concierge orb. */
+export function MobileTabBar({
+  left,
+  right,
+  onConcierge,
+  conciergeLabel = "Concierge",
+}: {
+  left: [TabItem, TabItem];
+  right: [TabItem, TabItem];
+  onConcierge: () => void;
+  conciergeLabel?: string;
+}) {
+  const { t } = useLocale();
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const tab = (item: TabItem) => {
+    const active =
+      item.to === "/app"
+        ? pathname === "/app" || pathname === "/app/"
+        : pathname.startsWith(item.to);
+    const Icon = item.icon;
+    return (
+      <Link
+        key={item.to + item.label}
+        to={item.to}
+        {...(item.search ? { search: item.search as never } : {})}
+        aria-current={active ? "page" : undefined}
+        className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium ${active ? "text-foreground" : "text-muted-foreground"}`}
+      >
+        <Icon className="size-[22px]" />
+        {t(item.label)}
+        {item.badge && (
+          <span
+            aria-label={t("unread")}
+            className="absolute right-[calc(50%-18px)] top-3 size-2 rounded-full bg-[var(--encore-alert)]"
+          />
+        )}
+        {active && (
+          <span
+            aria-hidden="true"
+            className="absolute left-1/2 top-0 h-0.5 w-8 -translate-x-1/2 rounded-full bg-[var(--encore-brass)]"
+          />
+        )}
+      </Link>
+    );
+  };
+  return (
+    <nav
+      aria-label="Mobile navigation"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+    >
+      <div className="mx-auto grid max-w-xl grid-cols-5">
+        {left.map(tab)}
+        <button
+          type="button"
+          onClick={onConcierge}
+          className="relative flex h-16 flex-col items-center justify-end gap-1 pb-2 text-[11px] font-medium text-foreground"
+        >
+          <span className="absolute -top-5 grid size-14 place-items-center rounded-full border-4 border-background bg-[var(--encore-ink)] text-[var(--encore-brass-light)] shadow-lg">
+            <Feather className="size-6" />
+          </span>
+          {t(conciergeLabel)}
+        </button>
+        {right.map(tab)}
+      </div>
+    </nav>
+  );
+}
+
+/** Everything that lived in the desktop toolbars, one tap away on phones. */
+export function MobileMoreSheet({
+  open,
+  onOpenChange,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  const { t } = useLocale();
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        className="encore-theme encore-app max-h-[85dvh] overflow-y-auto rounded-t-2xl pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+      >
+        <SheetHeader>
+          <SheetTitle className="font-serif text-2xl font-normal">
+            {t("More from Encore")}
+          </SheetTitle>
+        </SheetHeader>
+        <div
+          className="grid gap-1 px-4"
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("a")) onOpenChange(false);
+          }}
+        >
+          {children}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+export function MoreLink({
+  to,
+  icon: Icon,
+  children,
+  search,
+}: {
+  to: string;
+  icon?: ComponentType<{ className?: string }>;
+  children: ReactNode;
+  search?: Record<string, string | undefined>;
+}) {
+  return (
+    <Link
+      to={to}
+      {...(search ? { search: search as never } : {})}
+      className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-base hover:bg-accent"
+    >
+      {Icon && <Icon className="size-5 text-muted-foreground" />}
+      {children}
+    </Link>
+  );
+}
+
+/** Sticky "From $X · Request to book" bar shown on phones on artist pages. */
+export function MobileBookBar({ fromPrice, label }: { fromPrice: string; label: string }) {
+  return (
+    <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-border bg-background/95 px-5 py-3 backdrop-blur lg:hidden">
+      <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+        <span className="text-sm">
+          <span className="font-serif text-lg">{fromPrice}</span>
+        </span>
+        <a
+          href="#book"
+          className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground"
+        >
+          {label}
+        </a>
+      </div>
+    </div>
+  );
+}

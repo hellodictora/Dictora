@@ -16,12 +16,28 @@ export type CatalogArtist = Omit<Awaited<ReturnType<typeof getCatalog>>[number],
   featured?: boolean;
   foundingSlot?: number | null;
 };
-export function ArtistGrid({ artists }: { artists: CatalogArtist[] }) {
+export function ArtistGrid({
+  artists,
+  carousel = false,
+}: {
+  artists: CatalogArtist[];
+  /** On phones, show a horizontal snap row like the mobile app. */
+  carousel?: boolean;
+}) {
   const { locale, t } = useLocale();
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-4">
+    <div
+      className={
+        carousel
+          ? "encore-scroll-row -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-9 sm:overflow-visible sm:px-0 xl:grid-cols-4"
+          : "grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-4"
+      }
+    >
       {artists.map((a) => (
-        <article key={a.id}>
+        <article
+          key={a.id}
+          className={carousel ? "w-[72%] shrink-0 snap-start sm:w-auto" : undefined}
+        >
           {a.foundingSlot && (
             <p className="mb-2 text-xs font-medium text-primary">
               Founding Artist #{a.foundingSlot}
@@ -43,7 +59,7 @@ export function ArtistGrid({ artists }: { artists: CatalogArtist[] }) {
                 decoding="async"
                 width={800}
                 height={600}
-                className="aspect-[4/3] w-full rounded-md object-cover transition-opacity hover:opacity-90"
+                className="aspect-[4/3] w-full rounded-2xl object-cover transition-opacity hover:opacity-90 sm:rounded-md"
               />
             </Link>
             <div className="absolute right-3 top-3">

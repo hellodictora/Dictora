@@ -1,3 +1,4 @@
+import { MobileBookBar } from "./mobile-chrome";
 import { useLocale } from "@/lib/app/locale";
 import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -110,11 +111,11 @@ export function ArtistProfile({
           </span>
         </div>
       </header>
-      <div className="relative mb-10">
+      <div className="relative -mx-5 mb-8 sm:mx-0 sm:mb-10">
         <img
           src={images[photo] || mediaSource(artist.media)}
           alt={`${artist.stage_name} gallery image ${photo + 1}`}
-          className="aspect-[16/9] max-h-[560px] w-full rounded-md object-cover"
+          className="aspect-[4/3] max-h-[560px] w-full object-cover sm:aspect-[16/9] sm:rounded-md"
         />
         {images.length > 1 && (
           <div className="absolute bottom-4 right-4 flex gap-2">
@@ -298,11 +299,22 @@ export function ArtistProfile({
             )}
           </section>
         </div>
-        <BookingCard artist={artist} />
+        <div id="book" className="scroll-mt-28 self-start lg:sticky lg:top-6">
+          <BookingCard artist={artist} />
+        </div>
       </div>
+      <MobileBookBar
+        fromPrice={
+          artist.packages.length
+            ? `${locale === "es" ? "Desde" : "From"} $${Math.min(...artist.packages.map((p) => p.price)).toLocaleString()}`
+            : t("Packages forthcoming")
+        }
+        label={t("Request to book")}
+      />
       <section className="mt-10">
         <h2 className="mb-6 font-serif text-3xl">{t("A similar kind of magic.")}</h2>
         <ArtistGrid
+          carousel
           artists={catalog
             .filter((a) => a.category === artist.category && a.id !== artist.id)
             .slice(0, 4)}

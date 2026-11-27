@@ -356,3 +356,35 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- Encore Mobile design parity (matches public/encore/Encore Mobile.dc.html) ---- */
+.encore-theme {
+  --encore-ink: #14202e;
+  --encore-brass: #8a6d35;
+  --encore-brass-light: #c8a96a;
+  --encore-ivory: #fbf9f5;
+  --encore-alert: #b5452f;
+}
+.encore-app.encore-dark {
+  --encore-brass: #c8a96a;
+}
+.encore-scroll-row {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.encore-scroll-row::-webkit-scrollbar {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .encore-app {
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--encore-brass-light) 22%, var(--background)) 0,
+      var(--background) 22rem
+    );
+    background-repeat: no-repeat;
+  }
+  .encore-app.encore-dark {
+    background-image: none;
+  }
+}

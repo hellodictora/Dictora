@@ -16,7 +16,19 @@ import {
   ArrowUpRight,
   Heart,
   Bell,
+  Compass,
+  Wallet,
+  LifeBuoy,
+  Scale,
+  BookOpen,
+  Building2,
+  Mic2,
+  Activity,
+  Gavel,
+  PenLine,
+  Sparkle,
 } from "lucide-react";
+import { MobileTopBar, MobileTabBar, MobileMoreSheet, MoreLink } from "./mobile-chrome";
 import { Button } from "@/components/ui/button";
 import { Brand } from "./brand";
 import { accountQuery } from "@/lib/app/queries";
@@ -79,6 +91,7 @@ function LocalizedAppShell() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<NvidiaState | null>(null);
   const [logoutError, setLogoutError] = useState("");
+  const [moreOpen, setMoreOpen] = useState(false);
   const call = useServerFn(generateMarketplaceDraft);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -111,6 +124,13 @@ function LocalizedAppShell() {
     }
     await navigate({ to: "/auth", search: { returnTo: undefined }, replace: true });
   }
+  const unreadMessages = market.messages.filter(
+    (m) =>
+      m.sender_id !== account.userId &&
+      m.created_at >
+        (market.members.find((v) => v.thread_id === m.thread_id && v.user_id === account.userId)
+          ?.last_read_at || ""),
+  ).length;
   return (
     <BrowseContext value={false}>
       <RoleContext value={{ role, setRole: setSelected }}>
@@ -121,8 +141,13 @@ function LocalizedAppShell() {
           >
             Skip to content
           </a>
-          <header className="border-b border-border">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4">
+          <header className="lg:border-b lg:border-border">
+            <MobileTopBar
+              signedIn
+              unread={notificationData.unread}
+              onMenu={() => setMoreOpen(true)}
+            />
+            <div className="mx-auto hidden max-w-7xl items-center justify-between gap-4 px-5 py-4 lg:flex">
               <Link to="/app" aria-label="Encore home">
                 <Brand />
               </Link>
@@ -184,7 +209,7 @@ function LocalizedAppShell() {
           </header>
           <MobileRuntime />
           <AccountTelemetry userId={account.userId} />
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm">
+          <div className="mx-auto hidden max-w-7xl flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm lg:flex">
             <span className="text-muted-foreground">
               New Orleans <span aria-hidden="true">/</span>{" "}
               <span className="capitalize">{role}</span>
@@ -229,7 +254,7 @@ function LocalizedAppShell() {
               </Button>
             </div>
           </div>
-          <div className="mx-auto flex max-w-7xl flex-wrap justify-end gap-2 px-5">
+          <div className="mx-auto hidden max-w-7xl flex-wrap justify-end gap-2 px-5 lg:flex">
             <Button asChild variant="ghost" size="sm">
               <Link to="/app/events">{t("Events & bundles")}</Link>
             </Button>
@@ -300,7 +325,7 @@ function LocalizedAppShell() {
           <main
             key={pathname}
             id="app-content"
-            className="mx-auto max-w-7xl px-5 pb-28 pt-6 lg:pb-16"
+            className="mx-auto max-w-7xl px-5 pb-32 pt-3 lg:pb-16 lg:pt-6"
           >
             {account.legalPending && pathname !== "/app/account" ? (
               <LegalConsent
@@ -311,35 +336,147 @@ function LocalizedAppShell() {
               <Outlet />
             )}
           </main>
-          <nav
-            aria-label="Mobile navigation"
-            className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
-          >
-            {nav.map(({ to, label, icon: Icon }) => (
-              <Button
-                asChild
-                variant="ghost"
-                key={to}
-                className={`h-16 flex-col gap-1 rounded-none px-1 text-xs ${pathname === to ? "bg-accent" : ""}`}
+          <MobileTabBar
+            left={[
+              { to: "/app", label: "Explore", icon: Compass },
+              role === "artist" || role === "ops"
+                ? { to: "/app/gigs", label: "Gigs", icon: Briefcase }
+                : { to: "/app/wishlists", label: "Wishlists", icon: Heart },
+            ]}
+            right={[
+              { to: "/app/bookings", label: "Bookings", icon: CalendarDays },
+              {
+                to: "/app/messages",
+                label: "Messages",
+                icon: MessageSquare,
+                badge: unreadMessages > 0,
+              },
+            ]}
+            onConcierge={() => {
+              setAiRole(role === "attorney" ? "ops" : role);
+              setAiOpen(true);
+            }}
+          />
+          <MobileMoreSheet open={moreOpen} onOpenChange={setMoreOpen}>
+            {account.roles.length > 1 && (
+              <label className="flex min-h-12 items-center justify-between gap-3 px-3 text-base">
+                {t("Active role")}
+                <select
+                  className="rounded-md border border-input bg-background p-2 text-base capitalize"
+                  value={role}
+                  onChange={(e) => {
+                    const next = account.roles.find((r) => r === e.target.value);
+                    if (next) setSelected(next);
+                  }}
+                >
+                  {account.roles.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <MoreLink to="/app/artists" icon={Music}>
+              {t("Artists")}
+            </MoreLink>
+            {role !== "artist" && role !== "ops" ? (
+              <MoreLink to="/app/gigs" icon={Briefcase}>
+                {t("Gigs")}
+              </MoreLink>
+            ) : (
+              <MoreLink to="/app/wishlists" icon={Heart}>
+                {t("Wishlists")}
+              </MoreLink>
+            )}
+            <MoreLink to="/app/events" icon={Sparkle}>
+              {t("Events & bundles")}
+            </MoreLink>
+            {role === "client" && (
+              <button
+                type="button"
+                className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-left text-base hover:bg-accent"
+                onClick={() => {
+                  setMoreOpen(false);
+                  setPlanOpen(true);
+                }}
               >
-                <Link to={to} aria-current={pathname === to ? "page" : undefined}>
-                  <Icon className="size-5" />
-                  {t(label)}
-                  {to === "/app/messages" &&
-                  market.messages.filter(
-                    (m) =>
-                      m.sender_id !== account.userId &&
-                      m.created_at >
-                        (market.members.find(
-                          (v) => v.thread_id === m.thread_id && v.user_id === account.userId,
-                        )?.last_read_at || ""),
-                  ).length > 0
-                    ? " •"
-                    : ""}
-                </Link>
-              </Button>
-            ))}
-          </nav>
+                <ClipboardList className="size-5 text-muted-foreground" />
+                {t("Event checklist")}
+              </button>
+            )}
+            <MoreLink to="/app/support" icon={LifeBuoy}>
+              {t("Event support")}
+            </MoreLink>
+            <MoreLink to="/app/payments" icon={Wallet}>
+              {t("Payments & wallet")}
+            </MoreLink>
+            <MoreLink to="/app/profit" icon={Building2}>
+              {t(role === "ops" ? "Revenue & partners" : "Plans & companies")}
+            </MoreLink>
+            {role === "artist" && (
+              <MoreLink to="/app/artist" icon={Mic2}>
+                {t("Artist workspace")}
+              </MoreLink>
+            )}
+            {role === "ops" && (
+              <MoreLink to="/app/ops" icon={ShieldCheck}>
+                {t("Operations")}
+              </MoreLink>
+            )}
+            {role === "ops" && (
+              <MoreLink to="/app/health" icon={Activity}>
+                {t("Health")}
+              </MoreLink>
+            )}
+            {role === "attorney" && (
+              <MoreLink to="/app/contracts" icon={Gavel}>
+                {t("Assigned reviews")}
+              </MoreLink>
+            )}
+            <MoreLink to="/app/disputes" icon={Scale}>
+              {t("Disputes")}
+            </MoreLink>
+            <MoreLink to="/app/journal" icon={BookOpen}>
+              {t("Journal")}
+            </MoreLink>
+            {notificationData.isEditor && (
+              <MoreLink to="/app/journal-manage" icon={PenLine}>
+                {t("Editorial desk")}
+              </MoreLink>
+            )}
+            <MoreLink to="/app/recruitment" icon={Mic2}>
+              {t(role === "ops" ? "Recruitment" : "Founding Artists")}
+            </MoreLink>
+            <button
+              type="button"
+              className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-left text-base hover:bg-accent"
+              onClick={() => {
+                setMoreOpen(false);
+                setStatusOpen(true);
+              }}
+            >
+              <ShieldCheck className="size-5 text-muted-foreground" />
+              {t("Concierge connection status")}
+            </button>
+            <MoreLink to="/" icon={ArrowUpRight}>
+              {t("Design canvas")}
+            </MoreLink>
+            <MoreLink to="/app/account" icon={UserRound}>
+              {t("Account")}
+            </MoreLink>
+            <button
+              type="button"
+              onClick={() => {
+                setMoreOpen(false);
+                void signOut();
+              }}
+              className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-left text-base text-destructive hover:bg-accent"
+            >
+              <LogOut className="size-5" />
+              {t("Sign out")}
+            </button>
+          </MobileMoreSheet>
           <LegalFooter />
           <EncoreAiPanel
             open={aiOpen}

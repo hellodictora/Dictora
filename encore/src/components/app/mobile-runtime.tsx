@@ -1,3 +1,4 @@
+import { readThemeOverride } from "./mobile-chrome";
 import { useEffect, useState } from "react";
 import { useRouter, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -32,10 +33,13 @@ export function MobileRuntime() {
     };
     window.addEventListener("beforeinstallprompt", prompt);
     const dark = window.matchMedia("(prefers-color-scheme: dark)");
-    const theme = () =>
+    const theme = () => {
+      const override = readThemeOverride();
+      const isDark = override ? override === "dark" : dark.matches;
       document
         .querySelectorAll(".encore-app")
-        .forEach((el) => el.classList.toggle("encore-dark", dark.matches));
+        .forEach((el) => el.classList.toggle("encore-dark", isDark));
+    };
     theme();
     dark.addEventListener("change", theme);
     const observer = new MutationObserver(theme);
@@ -118,7 +122,7 @@ export function MobileRuntime() {
       </div>
     );
   return (
-    <div className="mx-auto flex max-w-7xl items-center justify-end gap-2 px-5 py-2">
+    <div className="mx-auto hidden max-w-7xl items-center justify-end gap-2 px-5 py-2 lg:flex">
       {install && (
         <Button
           variant="outline"

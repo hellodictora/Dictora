@@ -6,6 +6,7 @@ import { ArtistGrid, mediaSource, type CatalogArtist } from "./artist-grid";
 import { SearchOmnibox } from "./search-omnibox";
 import { JournalModule } from "./journal-public";
 import weddingStage from "@/assets/encore-wedding-stage.jpg";
+import { MobileCategoryTabs } from "./mobile-chrome";
 export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; name: string }) {
   const { t, locale } = useLocale();
   const collections = [
@@ -40,7 +41,8 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
   ];
   return (
     <>
-      <section className="relative -mx-5 mb-7 min-h-96 overflow-hidden bg-primary text-primary-foreground">
+      <MobileCategoryTabs />
+      <section className="relative mb-7 min-h-80 overflow-hidden rounded-2xl bg-primary text-primary-foreground lg:-mx-5 lg:min-h-96 lg:rounded-none">
         <img
           src={weddingStage}
           fetchPriority="high"
@@ -51,11 +53,11 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
           className="absolute inset-0 size-full object-cover"
         />
         <div className="encore-cover absolute inset-0" />
-        <div className="relative max-w-2xl px-6 py-12 sm:px-10">
+        <div className="relative max-w-2xl px-5 py-9 sm:px-10 sm:py-12">
           <p className="text-sm">
             {t("NEW ORLEANS, IN SEASON · HELLO,")} {name.toUpperCase()}
           </p>
-          <h1 className="mt-5 font-serif text-5xl">Encore</h1>
+          <h1 className="mt-5 font-serif text-4xl sm:text-5xl">Encore</h1>
           <p className="mt-4 max-w-sm text-xl leading-relaxed">
             {t("The talent that they will ask for again.")}
           </p>
@@ -75,16 +77,18 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
             <p className="text-xs text-muted-foreground">
               {t("AUTUMN GATHERINGS & THE CELEBRATIONS AHEAD")}
             </p>
-            <h2 className="mt-2 font-serif text-3xl">{t("A city that knows how to celebrate.")}</h2>
+            <h2 className="mt-2 font-serif text-2xl sm:text-3xl">
+              {t("A city that knows how to celebrate.")}
+            </h2>
           </div>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="encore-scroll-row -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-4">
           {collections.map((c) => (
             <Link
               key={t(c.title)}
               to="/app/collections/$slug"
               params={{ slug: c.slug }}
-              className="group"
+              className="group w-[78%] shrink-0 snap-start sm:w-auto"
             >
               <img
                 src={c.image}
@@ -93,7 +97,7 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
                 loading="lazy"
                 decoding="async"
                 alt={t(c.title)}
-                className="aspect-[4/3] w-full rounded-md object-cover transition-opacity group-hover:opacity-90"
+                className="aspect-[4/3] w-full rounded-2xl object-cover transition-opacity group-hover:opacity-90 sm:rounded-md"
               />
               <h3 className="mt-4 font-serif text-xl">{t(c.title)}</h3>
               <p className="mt-1 text-sm text-muted-foreground">{t(c.caption)}</p>
@@ -103,7 +107,7 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
       </section>
       <nav
         aria-label={t("Artist categories")}
-        className="my-10 flex gap-3 overflow-x-auto border-y border-border py-5"
+        className="encore-scroll-row my-10 hidden gap-3 overflow-x-auto border-y border-border py-5 lg:flex"
       >
         {[
           { key: "music", label: "Live music", icon: Music },
@@ -120,9 +124,11 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
           </Button>
         ))}
       </nav>
-      <section>
+      <section className="mt-10 lg:mt-0">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="font-serif text-3xl">{t("Local favorites. Unforgettable nights.")}</h2>
+          <h2 className="font-serif text-2xl sm:text-3xl">
+            {t("Local favorites. Unforgettable nights.")}
+          </h2>
           <Button asChild variant="link">
             <Link to="/app/artists">
               {t("Explore all")}
@@ -131,13 +137,14 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
           </Button>
         </div>
         <ArtistGrid
+          carousel
           artists={catalog.filter((a) => ["marlo", "tasha", "velvet", "brass"].includes(a.slug))}
         />
       </section>
       <JournalModule />
       <section className="mt-10 border-t border-border pt-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-serif text-3xl">{t("Founding Artists")}</h2>
+          <h2 className="font-serif text-2xl sm:text-3xl">{t("Founding Artists")}</h2>
           <Button asChild variant="link">
             <Link to="/app/artists" search={{ founding: true }}>
               {t("Meet the founding roster")} <ArrowUpRight />
@@ -145,7 +152,7 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
           </Button>
         </div>
         {catalog.some((a) => a.foundingSlot) ? (
-          <ArtistGrid artists={catalog.filter((a) => a.foundingSlot).slice(0, 4)} />
+          <ArtistGrid carousel artists={catalog.filter((a) => a.foundingSlot).slice(0, 4)} />
         ) : (
           <p className="text-muted-foreground">
             {t("The first chapter is taking shape. Founding artists appear here after approval.")}
