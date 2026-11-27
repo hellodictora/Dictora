@@ -34,10 +34,14 @@ vi.mock("./rate-limit.server", () => ({
 }));
 vi.mock("./nvidia.server", () => ({ callNvidia: state.provider, NVIDIA_CONFIG: {} }));
 vi.mock("./ai/responses.server", () => ({ createResponsesCall: state.provider }));
-import { generateEncoreDraft } from "./encore-ai.functions";
+import { generateEncoreDraft, getNvidiaConfiguration } from "./encore-ai.functions";
 import { generateEventChecklist } from "./event-planning.functions";
 
 describe("AI cost access", () => {
+  it("hides NVIDIA configuration from signed-out visitors", async () => {
+    state.signedIn = false;
+    await expect(getNvidiaConfiguration()).rejects.toThrow("Unauthorized");
+  });
   for (const [name, fn] of [
     ["NVIDIA", generateEncoreDraft],
     ["checklists", generateEventChecklist],

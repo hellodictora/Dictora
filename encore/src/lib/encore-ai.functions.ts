@@ -12,7 +12,13 @@ export const generateEncoreDraft = createServerFn({ method: "POST" })
     return callNvidia(data, process.env["NVIDIA_API_KEY"]);
   });
 
-export const getNvidiaConfiguration = createServerFn({ method: "GET" }).handler(async () => ({
-  configured: Boolean(process.env["NVIDIA_API_KEY"]),
-  model: NVIDIA_CONFIG.model,
-}));
+export const getNvidiaConfiguration = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const { supabasePublicConfigured } = await import("./app/sample-catalog");
+    if (!supabasePublicConfigured()) return { configured: false, model: "" };
+    return {
+      configured: Boolean(process.env["NVIDIA_API_KEY"]),
+      model: NVIDIA_CONFIG.model,
+    };
+  });

@@ -1,8 +1,10 @@
 import { useEffect } from "react";
 import { useLocation } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { safeFunnelPath, scrubMonitoringEvent } from "@/lib/app/telemetry";
 import { recordShareAttribution } from "@/lib/app/growth.functions";
 import { attributionSchema } from "@/lib/app/growth";
+import { captureConsentedScreen } from "@/lib/app/analytics.functions";
 import { startTikTokPixel } from "@/lib/app/tiktok-pixel";
 /** Mounted only after account preferences resolve; no storage-based consent guesses. */
 export function ConsentedTelemetry({
@@ -15,42 +17,15 @@ export function ConsentedTelemetry({
   accountAttribution?: boolean;
 }) {
   const pathname = useLocation({ select: (l) => l.pathname });
+  const capture = useServerFn(captureConsentedScreen);
   useEffect(() => {
     let alive = true;
     let cleanup: () => void = () => {};
     if (!analytics) return;
     void (async () => {
-      const token = import.meta.env["VITE_LOVABLE_CONNECTOR_POSTHOG_API_KEY"];
+      const event = safeFunnelPath(pathname);
+      if (event && accountAttribution) await capture({ data: { screen: event } });
       const dsn = import.meta.env["VITE_LOVABLE_CONNECTOR_SENTRY_DSN"];
-      if (token) {
-        const { default: posthog } = await import("posthog-js");
-        if (!alive) return;
-        posthog.init(token, {
-          api_host:
-            import.meta.env["VITE_LOVABLE_CONNECTOR_POSTHOG_REGION"] === "us"
-              ? "https://us.i.posthog.com"
-              : "https://eu.i.posthog.com",
-          autocapture: false,
-          capture_pageview: false,
-          capture_pageleave: false,
-          disable_session_recording: true,
-          persistence: "memory",
-          person_profiles: "never",
-          before_send: (event) =>
-            event
-              ? {
-                  ...event,
-                  properties: { $lib: "encore", screen: safeFunnelPath(pathname) || "other" },
-                }
-              : null,
-        });
-        const event = safeFunnelPath(pathname);
-        if (event) posthog.capture(event, { screen: event });
-        cleanup = () => {
-          posthog.opt_out_capturing();
-          posthog.reset();
-        };
-      }
       if (dsn) {
         const sentry = await import("@sentry/react");
         if (!alive) return;
@@ -78,7 +53,7 @@ export function ConsentedTelemetry({
       alive = false;
       cleanup();
     };
-  }, [analytics, pathname, accountAttribution]);
+  }, [analytics, pathname, accountAttribution, capture]);
   useEffect(() => {
     if (!marketing) return undefined;
     // Pixel adapters must receive fixed event names only. No SDK/script loads before opt-in.

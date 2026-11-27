@@ -1,23 +1,30 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
-import { rotateCalendarFeed } from "@/lib/app/calendar-feed.functions";
+import { exportConfirmedCalendar, rotateCalendarFeed } from "@/lib/app/calendar-feed.functions";
+
 export function CalendarFeed() {
-  const [url, setUrl] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const rotate = useServerFn(rotateCalendarFeed);
-  async function change(revoke: boolean) {
+  const revoke = useServerFn(rotateCalendarFeed);
+  const download = useServerFn(exportConfirmedCalendar);
+  async function run(action: "download" | "revoke") {
     setBusy(true);
     setStatus("");
     try {
-      const r = await rotate({ data: { revoke } });
-      setUrl(r.path ? `${window.location.origin}${r.path}` : "");
-      setStatus(
-        revoke
-          ? "Calendar access revoked."
-          : "New private link created. Earlier links no longer work.",
-      );
+      if (action === "revoke") {
+        await revoke({ data: { revoke: true } });
+        setStatus("Older shared calendar links are revoked.");
+        return;
+      }
+      const { ics } = await download();
+      const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "encore-bookings.ics";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus("Your confirmed bookings downloaded to this device.");
     } catch {
       setStatus("Calendar settings could not update.");
     } finally {
@@ -28,31 +35,17 @@ export function CalendarFeed() {
     <section className="mt-10 border-t border-border pt-6">
       <h2 className="font-serif text-2xl">Private calendar</h2>
       <p className="mt-3 text-sm text-muted-foreground">
-        Apple Calendar and Outlook · confirmed booking times only. Anyone with this private link can
-        read those times.
+        Download confirmed bookings for this signed-in account. Shared links no longer show booking
+        times.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button disabled={busy} onClick={() => void change(false)}>
-          Create new calendar link
+        <Button disabled={busy} onClick={() => void run("download")}>
+          Download confirmed bookings
         </Button>
-        <Button disabled={busy} variant="outline" onClick={() => void change(true)}>
-          Revoke calendar access
+        <Button disabled={busy} variant="outline" onClick={() => void run("revoke")}>
+          Revoke old calendar links
         </Button>
       </div>
-      {url && (
-        <div className="mt-4">
-          <label htmlFor="private-calendar-url" className="text-sm">
-            Private subscription URL
-          </label>
-          <input
-            id="private-calendar-url"
-            readOnly
-            value={url}
-            className="mt-2 w-full rounded-md border border-input bg-background p-3 text-sm"
-            onFocus={(e) => e.target.select()}
-          />
-        </div>
-      )}
       {status && (
         <p role="status" className="mt-3 text-sm">
           {status}

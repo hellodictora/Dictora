@@ -52,7 +52,7 @@ export const getIntegrationWorkspace = createServerFn({ method: "GET" })
       tiktok: Boolean(process.env["TIKTOK_APP_USER_CONNECTOR_CLIENT_API_KEY"]),
       google_calendar: Boolean(process.env["GOOGLE_CALENDAR_APP_USER_CONNECTOR_CLIENT_API_KEY"]),
       twilio: Boolean(process.env["TWILIO_API_KEY"]),
-      maptiler: Boolean(import.meta.env["VITE_MAPTILER_KEY"]),
+      maptiler: Boolean(process.env["MAPTILER_API_KEY"]),
       sentry: Boolean(process.env["SENTRY_DSN"]),
       posthog: Boolean(process.env["POSTHOG_API_KEY"]),
       meta_pixel: Boolean(import.meta.env["VITE_META_PIXEL_ID"]),

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import type { CatalogArtist } from "./artist-grid";
 import { neighborhoodPoint } from "@/lib/app/marketplace";
 import { Button } from "@/components/ui/button";
-import { commercialMapStyle } from "@/lib/app/integrations";
 export default function DiscoveryMap({
   artists,
   onSelect,
@@ -12,7 +11,24 @@ export default function DiscoveryMap({
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
-  const style = commercialMapStyle(import.meta.env["VITE_MAPTILER_KEY"]);
+  const [style, setStyle] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/map/style", { headers: { accept: "application/json" } })
+      .then((response) => {
+        if (!cancelled) setStyle(response.ok ? "/api/map/style" : null);
+      })
+      .catch(() => {
+        if (!cancelled) setStyle(null);
+      })
+      .finally(() => {
+        if (!cancelled) setChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   useEffect(() => {
     if (!style) return;
     let dispose = () => {};
@@ -83,7 +99,7 @@ export default function DiscoveryMap({
           style ? "h-[560px] w-full overflow-hidden rounded-md border border-border" : "hidden"
         }
       />
-      {error || !style ? (
+      {checked && (error || !style) ? (
         <>
           <p role="alert" className="mt-3">
             {error || "Map connection pending. Browse artists by neighborhood below."}

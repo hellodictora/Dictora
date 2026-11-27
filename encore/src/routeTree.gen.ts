@@ -21,6 +21,8 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppArtistsRouteImport } from './routes/app/artists'
 import { Route as AuthenticatedAppWorkspaceRouteRouteImport } from './routes/_authenticated/app/_workspace/route'
+import { Route as ApiMapSplatRouteImport } from './routes/api/map/$'
+import { Route as ApiMapStyleRouteImport } from './routes/api/map/style'
 import { Route as ApiPublicCalendarRouteImport } from './routes/api/public/calendar'
 import { Route as ApiPublicConnectorReturnRouteImport } from './routes/api/public/connector-return'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
@@ -115,6 +117,16 @@ const AuthenticatedAppWorkspaceRouteRoute =
     path: '/app',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiMapSplatRoute = ApiMapSplatRouteImport.update({
+  id: '/api/map/$',
+  path: '/api/map/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMapStyleRoute = ApiMapStyleRouteImport.update({
+  id: '/api/map/style',
+  path: '/api/map/style',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCalendarRoute = ApiPublicCalendarRouteImport.update({
   id: '/api/public/calendar',
   path: '/api/public/calendar',
@@ -314,6 +326,8 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app/artists': typeof AppArtistsRouteWithChildren
   '/app/': typeof AppIndexRoute
+  '/api/map/$': typeof ApiMapSplatRoute
+  '/api/map/style': typeof ApiMapStyleRoute
   '/api/public/calendar': typeof ApiPublicCalendarRoute
   '/api/public/connector-return': typeof ApiPublicConnectorReturnRoute
   '/api/public/health': typeof ApiPublicHealthRoute
@@ -357,6 +371,8 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app': typeof AppIndexRoute
+  '/api/map/$': typeof ApiMapSplatRoute
+  '/api/map/style': typeof ApiMapStyleRoute
   '/api/public/calendar': typeof ApiPublicCalendarRoute
   '/api/public/connector-return': typeof ApiPublicConnectorReturnRoute
   '/api/public/health': typeof ApiPublicHealthRoute
@@ -405,6 +421,8 @@ export interface FileRoutesById {
   '/app/artists': typeof AppArtistsRouteWithChildren
   '/app/': typeof AppIndexRoute
   '/_authenticated/app/_workspace': typeof AuthenticatedAppWorkspaceRouteRouteWithChildren
+  '/api/map/$': typeof ApiMapSplatRoute
+  '/api/map/style': typeof ApiMapStyleRoute
   '/api/public/calendar': typeof ApiPublicCalendarRoute
   '/api/public/connector-return': typeof ApiPublicConnectorReturnRoute
   '/api/public/health': typeof ApiPublicHealthRoute
@@ -452,6 +470,8 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/app/artists'
     | '/app/'
+    | '/api/map/$'
+    | '/api/map/style'
     | '/api/public/calendar'
     | '/api/public/connector-return'
     | '/api/public/health'
@@ -495,6 +515,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sitemap.xml'
     | '/app'
+    | '/api/map/$'
+    | '/api/map/style'
     | '/api/public/calendar'
     | '/api/public/connector-return'
     | '/api/public/health'
@@ -542,6 +564,8 @@ export interface FileRouteTypes {
     | '/app/artists'
     | '/app/'
     | '/_authenticated/app/_workspace'
+    | '/api/map/$'
+    | '/api/map/style'
     | '/api/public/calendar'
     | '/api/public/connector-return'
     | '/api/public/health'
@@ -587,6 +611,8 @@ export interface RootRouteChildren {
   FoundingArtistsRoute: typeof FoundingArtistsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ApiMapSplatRoute: typeof ApiMapSplatRoute
+  ApiMapStyleRoute: typeof ApiMapStyleRoute
   ApiPublicCalendarRoute: typeof ApiPublicCalendarRoute
   ApiPublicConnectorReturnRoute: typeof ApiPublicConnectorReturnRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
@@ -683,6 +709,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/app'
       preLoaderRoute: typeof AuthenticatedAppWorkspaceRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/map/$': {
+      id: '/api/map/$'
+      path: '/api/map/$'
+      fullPath: '/api/map/$'
+      preLoaderRoute: typeof ApiMapSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/map/style': {
+      id: '/api/map/style'
+      path: '/api/map/style'
+      fullPath: '/api/map/style'
+      preLoaderRoute: typeof ApiMapStyleRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/calendar': {
       id: '/api/public/calendar'
@@ -1036,6 +1076,8 @@ const rootRouteChildren: RootRouteChildren = {
   FoundingArtistsRoute: FoundingArtistsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ApiMapSplatRoute: ApiMapSplatRoute,
+  ApiMapStyleRoute: ApiMapStyleRoute,
   ApiPublicCalendarRoute: ApiPublicCalendarRoute,
   ApiPublicConnectorReturnRoute: ApiPublicConnectorReturnRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
