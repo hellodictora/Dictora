@@ -6,6 +6,21 @@ import { integrationIds, integrationPreferenceSchema } from "./integrations";
 export const getIntegrationWorkspace = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const { supabasePublicConfigured } = await import("./sample-catalog");
+    if (!supabasePublicConfigured()) {
+      const { integrationPreferenceSchema } = await import("./integrations");
+      return {
+        ops: false,
+        markets: [],
+        preferences: integrationPreferenceSchema.parse({
+          locale: "en",
+          analytics_consent: false,
+          marketing_consent: false,
+          sms_opt_in: false,
+        }),
+        connections: [],
+      };
+    }
     const db = context.supabase;
     const [roles, prefs] = await Promise.all([
       db.from("user_roles").select("role").eq("user_id", context.userId),

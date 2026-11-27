@@ -49,15 +49,37 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
 function localSampleClient() {
   const unavailable = { message: "Supabase is not configured." };
   const subscription = { unsubscribe() {} };
+  const user = {
+    id: "00000000-0000-4000-8000-0000000000a1",
+    email: "gary@encore.demo",
+    aud: "authenticated",
+    app_metadata: {},
+    user_metadata: { display_name: "Gary" },
+    created_at: new Date(0).toISOString(),
+  };
+  const session = { access_token: "preview", refresh_token: "preview", user, expires_at: 4_102_444_800 };
+  const channel = {
+    on() {
+      return channel;
+    },
+    subscribe() {
+      return channel;
+    },
+  };
   return {
     auth: {
-      getSession: async () => ({ data: { session: null }, error: null }),
-      getUser: async () => ({ data: { user: null }, error: null }),
-      onAuthStateChange: () => ({ data: { subscription } }),
+      getSession: async () => ({ data: { session }, error: null }),
+      getUser: async () => ({ data: { user }, error: null }),
+      onAuthStateChange: (cb: (event: string, next: typeof session) => void) => {
+        queueMicrotask(() => cb("SIGNED_IN", session));
+        return { data: { subscription } };
+      },
       signOut: async () => ({ error: null }),
-      setSession: async () => ({ data: { session: null, user: null }, error: unavailable }),
+      setSession: async () => ({ data: { session, user }, error: null }),
       getClaims: async () => ({ data: null, error: unavailable }),
     },
+    channel: () => channel,
+    removeChannel: async () => ({ error: null }),
   };
 }
 
@@ -69,7 +91,7 @@ function createSupabaseClient() {
   const SUPABASE_PUBLISHABLE_KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || serverEnv?.['SUPABASE_PUBLISHABLE_KEY'];
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
-    return localSampleClient() as ReturnType<typeof createClient<Database>>;
+    return localSampleClient() as unknown as ReturnType<typeof createClient<Database>>;
   }
 
   return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {

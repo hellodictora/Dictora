@@ -5,6 +5,8 @@ import { z } from "zod";
 export const getAppContext = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const { supabasePublicConfigured, sampleAccount } = await import("./sample-catalog");
+    if (!supabasePublicConfigured()) return sampleAccount();
     const [profile, roles, artist] = await Promise.all([
       context.supabase
         .from("profiles")
@@ -47,6 +49,8 @@ export const getAppContext = createServerFn({ method: "GET" })
 export const getCatalog = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const { supabasePublicConfigured, sampleBrowse } = await import("./sample-catalog");
+    if (!supabasePublicConfigured()) return sampleBrowse().artists;
     const { allQueryRows } = await import("./pagination.server");
     const result = await allQueryRows(
       context.supabase
@@ -86,6 +90,8 @@ export const getArtist = createServerFn({ method: "GET" })
 export const getActivity = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const { supabasePublicConfigured, sampleActivity } = await import("./sample-catalog");
+    if (!supabasePublicConfigured()) return sampleActivity();
     const [bookings, gigs, bids, threads, notifications, contracts, wishlists, vip] =
       await Promise.all([
         context.supabase

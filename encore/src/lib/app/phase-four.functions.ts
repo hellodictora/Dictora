@@ -14,6 +14,18 @@ export const getNotificationCenter = createServerFn({ method: "GET" })
     }),
   )
   .handler(async ({ context, data }) => {
+    const { supabasePublicConfigured } = await import("./sample-catalog");
+    if (!supabasePublicConfigured()) {
+      const { defaultPreferences } = await import("./phase-four");
+      return {
+        items: [],
+        next: null,
+        unread: 0,
+        preferences: defaultPreferences(),
+        emailStatus: "deferred_domain" as const,
+        isEditor: false,
+      };
+    }
     const db = context.supabase;
     let page = db
       .from("notifications")

@@ -3,6 +3,57 @@ export function supabasePublicConfigured() {
   return Boolean(process.env["SUPABASE_URL"] && process.env["SUPABASE_PUBLISHABLE_KEY"]);
 }
 
+/** Local preview identity used only while Supabase is not connected. */
+export const previewUserId = "00000000-0000-4000-8000-0000000000a1";
+
+export function sampleAccount() {
+  return {
+    profile: {
+      id: previewUserId,
+      display_name: "Gary",
+      avatar_url: null,
+      preferences: {},
+    },
+    roles: ["client" as const],
+    artist: null,
+    userId: previewUserId,
+    legalVersions: [] as { slug: string; version: string }[],
+    legalPending: false,
+  };
+}
+
+export function sampleActivity() {
+  return {
+    bookings: [],
+    gigs: [],
+    bids: [],
+    threads: [],
+    notifications: [],
+    contracts: [],
+    wishlists: [],
+    vip: [],
+  };
+}
+
+export function sampleMarket() {
+  const browse = sampleBrowse();
+  return {
+    userId: previewUserId,
+    bookings: [],
+    gigs: [],
+    bids: [],
+    threads: [],
+    members: [],
+    messages: [],
+    notifications: [],
+    reviews: browse.reviews,
+    changes: [],
+    wishlists: [],
+    items: [],
+    availability: browse.availability,
+  };
+}
+
 const year = new Date();
 const windowStart = new Date(Date.UTC(year.getUTCFullYear(), year.getUTCMonth(), year.getUTCDate()));
 const windowEnd = new Date(windowStart);

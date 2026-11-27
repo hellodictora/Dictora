@@ -14,6 +14,8 @@ import { maskContact, paidOnEncore } from "./profit";
 export const getMarketplace = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const { supabasePublicConfigured, sampleMarket } = await import("./sample-catalog");
+    if (!supabasePublicConfigured()) return sampleMarket();
     const db = context.supabase;
     const { allQueryRows } = await import("./pagination.server");
     const [
