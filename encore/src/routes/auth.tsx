@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { authenticateEncore } from "@/lib/app/hardening.functions";
+import { authenticateEncore, demoEnabled, enterEncoreDemo } from "@/lib/app/hardening.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ export const Route = createFileRoute("/auth")({
   staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
     returnTo: typeof search["returnTo"] === "string" ? safeReturnTo(search["returnTo"]) : undefined,
+    demo: search["demo"] === "1" || search["demo"] === 1 || search["demo"] === true ? 1 : undefined,
   }),
   head: () => ({
     ...appHead("Welcome", "Sign in or create your Encore account to book New Orleans artists."),
@@ -33,9 +34,11 @@ export const Route = createFileRoute("/auth")({
 });
 function Auth() {
   const authenticate = useServerFn(authenticateEncore);
+  const enterDemo = useServerFn(enterEncoreDemo);
+  const checkDemo = useServerFn(demoEnabled);
   const navigate = useNavigate();
   const router = useRouter();
-  const { returnTo } = Route.useSearch();
+  const { returnTo, demo } = Route.useSearch();
   const finish = useCallback(async () => {
     const destination = safeReturnTo(returnTo || readReturnDestination());
     clearReturnDestination();
@@ -52,6 +55,32 @@ function Auth() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [demoReady, setDemoReady] = useState(false);
+  const demoStarted = useRef(false);
+  const runDemo = useCallback(async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await enterDemo();
+      if (!result.session) throw new Error("no session");
+      const applied = await supabase.auth.setSession(result.session);
+      if (applied.error) throw applied.error;
+      await router.invalidate();
+      await finish();
+    } catch {
+      setError("Demo preview is unavailable right now. Please sign in.");
+      setBusy(false);
+    }
+  }, [enterDemo, finish, router]);
+  useEffect(() => {
+    void checkDemo().then(({ enabled }) => setDemoReady(enabled));
+  }, [checkDemo]);
+  useEffect(() => {
+    if (demo === 1 && demoReady && !demoStarted.current) {
+      demoStarted.current = true;
+      void runDemo();
+    }
+  }, [demo, demoReady, runDemo]);
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => {
       if (data.user) void finish();
@@ -162,6 +191,23 @@ function Auth() {
                 ? "Good nights deserve an encore."
                 : "Enter the email you use for Encore."}
           </p>
+          {demoReady && (
+            <div className="mb-6 rounded-md border border-border bg-accent/40 p-4">
+              <p className="text-sm font-medium">Just looking around?</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Open Encore with a demo account — no sign-in, no password.
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                className="mt-3 h-11 w-full"
+                onClick={() => void runDemo()}
+                disabled={busy}
+              >
+                Preview Encore
+              </Button>
+            </div>
+          )}
           {(mode === "signin" || mode === "signup") && (
             <div className="mb-6 grid grid-cols-2 gap-2">
               <Button
