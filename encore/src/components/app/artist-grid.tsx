@@ -55,10 +55,12 @@ export function ArtistGrid({
                 className="aspect-[3/2] w-full rounded-[22px] object-cover transition-opacity hover:opacity-90 sm:aspect-[4/3]"
               />
             </Link>
-            <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/80 px-2.5 py-1 text-xs font-medium backdrop-blur">
-              <Star className="size-3.5 fill-current text-[var(--encore-brass)]" />
-              {a.rating}
-            </span>
+            {typeof a.rating === "number" ? (
+              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/80 px-2.5 py-1 text-xs font-medium backdrop-blur">
+                <Star className="size-3.5 fill-current text-[var(--encore-brass)]" />
+                {a.rating}
+              </span>
+            ) : null}
             <div className="absolute right-3 top-3 z-10">
               <WishlistHeart artistId={a.id} name={a.stage_name} />
             </div>
@@ -77,16 +79,19 @@ export function ArtistGrid({
 }
 
 function serviceLabel(artist: CatalogArtist, t: (value: string) => string) {
-  if (artist.serviceLine) return artist.serviceLine;
+  const specific = artist.serviceLine?.trim();
+  if (specific) return specific;
   const named = categories[artist.category];
-  return named ? t(named) : artist.category || "";
+  if (named) return t(named);
+  return artist.category?.trim() ?? "";
 }
 
 function RosterMeta({ artist }: { artist: CatalogArtist }) {
   const { t } = useLocale();
   const service = serviceLabel(artist, t);
-  const neighborhood = artist.neighborhood.trim();
+  const neighborhood = artist.neighborhood?.trim() ?? "";
   const description = (artist.headline || artist.bio || "").trim();
+  if (!service && !neighborhood && !description) return null;
   return (
     <>
       {(service || neighborhood) && (
@@ -101,19 +106,17 @@ function RosterMeta({ artist }: { artist: CatalogArtist }) {
   );
 }
 
+function priceUnitLabel(unit: string | null | undefined, locale: string) {
+  if (unit === "guest") return locale === "es" ? "por invitado" : "per guest";
+  if (unit === "event") return locale === "es" ? "por evento" : "per event";
+  return "";
+}
+
 function RosterPrice({ artist, locale }: { artist: CatalogArtist; locale: string }) {
-  if (!artist.packages.length) return null;
-  const starting = artist.packages.reduce((best, item) => (item.price < best.price ? item : best));
-  const unit =
-    starting.price_unit === "guest"
-      ? locale === "es"
-        ? "por invitado"
-        : "per guest"
-      : starting.price_unit === "event"
-        ? locale === "es"
-          ? "por evento"
-          : "per event"
-        : "";
+  const priced = artist.packages.filter((item) => Number.isFinite(item.price));
+  if (!priced.length) return null;
+  const starting = priced.reduce((best, item) => (item.price < best.price ? item : best));
+  const unit = priceUnitLabel(starting.price_unit, locale);
   return (
     <p className="mt-2 font-serif text-lg">
       {locale === "es" ? "Desde" : "From"} ${starting.price.toLocaleString()}

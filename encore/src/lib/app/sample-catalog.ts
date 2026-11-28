@@ -77,7 +77,7 @@ function pkg(
   name: string,
   price: number,
   inclusions: string[],
-  priceUnit: "event" | "guest" = "event",
+  priceUnit: "event" | "guest" | null,
   duration = 3,
 ) {
   return {
@@ -112,7 +112,11 @@ function responseMinutes(responds: string | undefined) {
 export function sampleBrowse() {
   const artists = ACTS.map((act) => {
     const id = rosterId(act.id);
-    const unit = act.perGuest ? ("guest" as const) : ("event" as const);
+    const unit = act.perGuest ? ("guest" as const) : null;
+    const serviceLine = act.line
+      ?.split("·")
+      .map((part) => part.trim())
+      .find(Boolean);
     return {
       id,
       slug: act.id,
@@ -121,7 +125,7 @@ export function sampleBrowse() {
       neighborhood: act.hood,
       bio: act.bio,
       headline: act.headline,
-      serviceLine: act.line ? act.line.split("·")[0]?.trim() || act.line : undefined,
+      serviceLine,
       verified: Boolean(act.elite) || act.rating >= 4.9,
       tier: act.elite ? "featured" : "standard",
       rating: act.rating,
