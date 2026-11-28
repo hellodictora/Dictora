@@ -52,7 +52,7 @@ export function ArtistGrid({
                 decoding="async"
                 width={800}
                 height={600}
-                className="aspect-[4/3] w-full rounded-[22px] object-cover transition-opacity hover:opacity-90"
+                className="aspect-[3/2] w-full rounded-[22px] object-cover transition-opacity hover:opacity-90 sm:aspect-[4/3]"
               />
             </Link>
             <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/80 px-2.5 py-1 text-xs font-medium backdrop-blur">

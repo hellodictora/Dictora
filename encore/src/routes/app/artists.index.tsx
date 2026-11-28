@@ -76,28 +76,27 @@ function Artists() {
   return (
     <>
       <p className="text-sm text-muted-foreground">{t("THE ENCORE ROSTER")}</p>
-      <h1 className="mb-7 mt-2 font-serif text-4xl">{t("Find your next encore.")}</h1>
+      <h1 className="mb-5 mt-2 font-serif text-4xl lg:mb-7">{t("Find your next encore.")}</h1>
       <div className="hidden gap-3 border-y border-border py-5 lg:grid lg:grid-cols-[minmax(14rem,1.6fr)_12.5rem_5.75rem_minmax(14rem,1.3fr)]">
         <EventFields value={search} onChange={update} />
       </div>
-      <div className="my-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <p className="mr-auto text-sm">
+      <div className="my-4 flex flex-col gap-2 lg:my-6 lg:flex-row lg:flex-wrap lg:items-center">
+        <p className="text-sm lg:mr-auto">
           {filtered.length} {t("artists")}{" "}
           <span className="text-muted-foreground">{t("· New Orleans")}</span>
         </p>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full min-w-0 items-center gap-1 sm:gap-2 lg:w-auto">
           <Button
             ref={filtersButton}
             type="button"
             variant="outline"
-            className="lg:hidden"
+            className="h-8 px-2 lg:hidden sm:h-9 sm:px-4"
             aria-expanded={mobileFilters}
             aria-controls="directory-filter-sheet"
             onClick={openMobileFilters}
           >
             <SlidersHorizontal />
             {t("Filters")}
-            {chips.length > 0 ? <span className="text-muted-foreground">{chips.length}</span> : null}
           </Button>
           <Button
             type="button"
@@ -113,7 +112,7 @@ function Artists() {
           </Button>
           <select
             aria-label={t("Sort artists")}
-            className="h-10 max-w-40 rounded-md border border-input bg-background px-2 text-sm"
+            className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm lg:max-w-48 lg:flex-none"
             value={search.sort}
             onChange={(event) => update({ sort: event.target.value })}
           >
@@ -128,13 +127,14 @@ function Artists() {
               </option>
             ))}
           </select>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex shrink-0 gap-1 sm:gap-2">
             <Button
               variant={search.view === "grid" ? "default" : "outline"}
               size="icon"
               title={t("Grid view")}
               aria-label={t("Grid view")}
               aria-pressed={search.view === "grid"}
+              className="h-8 w-8 sm:h-9 sm:w-9"
               onClick={() => update({ view: "grid", page })}
             >
               <LayoutGrid />
@@ -145,6 +145,7 @@ function Artists() {
               title={t("Map view")}
               aria-label={t("Map view")}
               aria-pressed={search.view === "map"}
+              className="h-8 w-8 sm:h-9 sm:w-9"
               onClick={() => update({ view: "map", page })}
             >
               <Map />
@@ -185,7 +186,7 @@ function Artists() {
         <SheetContent
           id="directory-filter-sheet"
           side="bottom"
-          className="encore-theme flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-t-[22px] p-0 lg:hidden"
+          className="encore-theme flex h-[min(92dvh,100%)] max-h-[92dvh] min-h-0 flex-col gap-0 overflow-hidden rounded-t-[22px] p-0 lg:hidden"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             filtersButton.current?.focus();
@@ -194,7 +195,7 @@ function Artists() {
           <SheetHeader className="px-5 pb-2 pt-5 text-left">
             <SheetTitle className="font-serif text-2xl font-normal">{t("Filters")}</SheetTitle>
           </SheetHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
             <div className="grid gap-3 sm:grid-cols-2">
               <EventFields
                 value={draft}
@@ -347,6 +348,49 @@ function FilterFields({
   const tiers = TIERS.includes(value.tier) ? TIERS : [value.tier, ...TIERS];
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={value.verified}
+          onChange={(event) => onChange({ verified: event.target.checked })}
+        />
+        {t("Verified")}
+      </label>
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={value.founding}
+          onChange={(event) => onChange({ founding: event.target.checked })}
+        />
+        {t("Founding Artists")}
+      </label>
+      <div className="text-sm">
+        <label className="flex min-h-11 items-center gap-2">
+          <input
+            type="checkbox"
+            checked={value.available}
+            onChange={(event) => onChange({ available: event.target.checked })}
+          />
+          {t("Available on date")}
+        </label>
+        {withDate && value.available && (
+          <label className="mt-2 block text-xs" htmlFor={availableDateId}>
+            {t("When")}
+            <Input
+              id={availableDateId}
+              aria-label={t("When")}
+              type="date"
+              value={value.date}
+              onChange={(event) => onChange({ date: event.target.value })}
+            />
+          </label>
+        )}
+        {value.available && !value.date && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {t("Select a date to check published availability.")}
+          </p>
+        )}
+      </div>
       <div className="text-xs sm:col-span-2 lg:col-span-1">
         <p className="mb-1 font-medium">{budgetIsOpen(value) ? t("Any budget") : t("Minimum price")}</p>
         <div className="grid grid-cols-2 gap-2">
@@ -401,49 +445,6 @@ function FilterFields({
           ))}
         </select>
       </label>
-      <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={value.verified}
-          onChange={(event) => onChange({ verified: event.target.checked })}
-        />
-        {t("Verified")}
-      </label>
-      <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={value.founding}
-          onChange={(event) => onChange({ founding: event.target.checked })}
-        />
-        {t("Founding Artists")}
-      </label>
-      <div className="text-sm">
-        <label className="flex min-h-11 items-center gap-2">
-          <input
-            type="checkbox"
-            checked={value.available}
-            onChange={(event) => onChange({ available: event.target.checked })}
-          />
-          {t("Available on date")}
-        </label>
-        {withDate && value.available && (
-          <label className="mt-2 block text-xs" htmlFor={availableDateId}>
-            {t("When")}
-            <Input
-              id={availableDateId}
-              aria-label={t("When")}
-              type="date"
-              value={value.date}
-              onChange={(event) => onChange({ date: event.target.value })}
-            />
-          </label>
-        )}
-        {value.available && !value.date && (
-          <p className="mt-2 text-sm text-muted-foreground">
-            {t("Select a date to check published availability.")}
-          </p>
-        )}
-      </div>
     </div>
   );
 }

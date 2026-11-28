@@ -69,6 +69,8 @@ function useDarkState() {
 
 const avatar =
   "grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-[var(--encore-brass-light)] ring-offset-2 ring-offset-background";
+const accountFace =
+  "grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-[var(--encore-brass-light)] ring-offset-2 ring-offset-background";
 const pill =
   "inline-flex items-center gap-1.5 rounded-full border border-border bg-background/90 shadow-sm backdrop-blur";
 
@@ -82,13 +84,15 @@ function DirectoryQueryField({ className = "" }: { className?: string }) {
   const search = useSearch({ from: "/app/artists/" });
   const navigate = useNavigate({ from: "/app/artists/" });
   return (
-    <label className={`${pill} h-12 min-w-0 flex-1 px-4 ${className}`}>
+    <label
+      className={`${pill} h-12 min-w-0 flex-1 px-4 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background ${className}`}
+    >
       <Search className="size-4 shrink-0" />
       <input
         value={search.q}
         aria-label={t("Find talent for your event")}
         placeholder={t("Find talent for your event")}
-        className="h-full min-w-0 flex-1 truncate bg-transparent text-[15px] font-medium outline-none placeholder:text-foreground"
+        className="h-full min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none placeholder:text-foreground"
         onChange={(event) => {
           const q = event.target.value;
           void navigate({ search: (old) => ({ ...old, q, page: 1 }) });
@@ -123,21 +127,40 @@ export function MobileTopBar({
 }) {
   const { t } = useLocale();
   const { dark, toggle } = useDarkState();
+  const directory = onArtistDirectory(useLocation({ select: (location) => location.pathname }));
+  const themeButton = (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={dark ? t("Use light theme") : t("Use dark theme")}
+      aria-pressed={dark}
+      className={`${pill} size-11 shrink-0 justify-center`}
+    >
+      {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+    </button>
+  );
+  const accountButton = signedIn ? (
+    <Link to="/app/account" aria-label={t("Account")} className={accountFace}>
+      <UserRound className="size-5" />
+    </Link>
+  ) : (
+    <Link to="/auth" search={{ returnTo: "/app" }} aria-label={t("Sign in")} className={accountFace}>
+      <UserRound className="size-5" />
+    </Link>
+  );
   return (
     <div className="encore-mobile-top px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] lg:hidden">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <Link
-            to="/app/artists"
-            className={`${pill} h-9 px-3 text-sm font-medium`}
-            aria-label={t("Market: New Orleans")}
-          >
-          <MapPin className="size-3.5 text-[var(--encore-brass)]" />
-          New Orleans
-          <ChevronDown className="size-3.5" />
-          </Link>
-        </div>
-        <div className="flex items-center gap-1">
+        <Link
+          to="/app/artists"
+          className={`${pill} h-9 min-w-0 shrink px-3 text-sm font-medium`}
+          aria-label={t("Market: New Orleans")}
+        >
+          <MapPin className="size-3.5 shrink-0 text-[var(--encore-brass)]" />
+          <span className="truncate">New Orleans</span>
+          <ChevronDown className="size-3.5 shrink-0" />
+        </Link>
+        <div className="flex shrink-0 items-center gap-1">
           {extra}
           {signedIn ? (
             <Link
@@ -162,6 +185,8 @@ export function MobileTopBar({
               <Bell className="size-5" />
             </Link>
           )}
+          {directory ? themeButton : null}
+          {directory ? accountButton : null}
           {onMenu && (
             <button
               type="button"
@@ -176,29 +201,8 @@ export function MobileTopBar({
       </div>
       <div className="mt-3 flex items-center gap-2">
         <TalentSearch className="shadow-md" />
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={dark ? t("Use light theme") : t("Use dark theme")}
-          aria-pressed={dark}
-          className={`${pill} size-12 shrink-0 justify-center`}
-        >
-          {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
-        </button>
-        {signedIn ? (
-          <Link to="/app/account" aria-label={t("Account")} className={avatar}>
-            <UserRound className="size-5" />
-          </Link>
-        ) : (
-          <Link
-            to="/auth"
-            search={{ returnTo: "/app" }}
-            aria-label={t("Sign in")}
-            className={avatar}
-          >
-            <UserRound className="size-5" />
-          </Link>
-        )}
+        {directory ? null : themeButton}
+        {directory ? null : accountButton}
       </div>
     </div>
   );
