@@ -1,6 +1,6 @@
 import { useLocale } from "@/lib/app/locale";
 import { Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 import { Button } from "@/components/ui/button";
 import { EncoreSparkle } from "./brand";
@@ -56,13 +56,22 @@ export function AppNotFound() {
     </div>
   );
 }
-export function Empty({ title, detail }: { title: string; detail: string }) {
-  const { t, locale } = useLocale();
+export function Empty({
+  title,
+  detail,
+  children,
+}: {
+  title: string;
+  detail: string;
+  children?: ReactNode;
+}) {
+  const { t } = useLocale();
   return (
     <div className="border-y border-border py-12 text-center">
       <EncoreSparkle className="mx-auto size-8" />
       <h2 className="mt-4 font-serif text-2xl">{t(title)}</h2>
       <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">{t(detail)}</p>
+      {children ? <div className="mx-auto mt-5 flex max-w-lg flex-wrap justify-center gap-2">{children}</div> : null}
     </div>
   );
 }

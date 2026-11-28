@@ -121,6 +121,7 @@ export function sampleBrowse() {
       neighborhood: act.hood,
       bio: act.bio,
       headline: act.headline,
+      serviceLine: act.line ? act.line.split("·")[0]?.trim() || act.line : undefined,
       verified: Boolean(act.elite) || act.rating >= 4.9,
       tier: act.elite ? "featured" : "standard",
       rating: act.rating,

@@ -2,6 +2,7 @@ export type DesignAct = {
   id: string;
   cat: string;
   name: string;
+  line?: string;
   hood: string;
   rating: number;
   headline: string;

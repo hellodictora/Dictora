@@ -4,6 +4,7 @@ import type { Json } from "@/integrations/supabase/types";
 import type { getCatalog } from "@/lib/app/data.functions";
 import { WishlistHeart } from "./wishlist-heart";
 import { useLocale } from "@/lib/app/locale";
+import { categories } from "@/lib/app/marketplace";
 export function mediaSource(media: Json) {
   if (!Array.isArray(media)) return "";
   const item = media[0];
@@ -14,6 +15,7 @@ export function mediaSource(media: Json) {
 export type CatalogArtist = Omit<Awaited<ReturnType<typeof getCatalog>>[number], "featured"> & {
   featured?: boolean;
   foundingSlot?: number | null;
+  serviceLine?: string;
 };
 export function ArtistGrid({
   artists,
@@ -57,7 +59,7 @@ export function ArtistGrid({
               <Star className="size-3.5 fill-current text-[var(--encore-brass)]" />
               {a.rating}
             </span>
-            <div className="absolute right-3 top-3">
+            <div className="absolute right-3 top-3 z-10">
               <WishlistHeart artistId={a.id} name={a.stage_name} />
             </div>
           </div>
@@ -66,18 +68,56 @@ export function ArtistGrid({
               {a.stage_name}
             </Link>
           </h3>
-          <p className="mt-1 truncate text-sm text-muted-foreground">
-            {a.headline || a.category} · {a.neighborhood}
-          </p>
-          <p className="mt-2 font-serif text-lg">
-            {a.packages.length
-              ? `${locale === "es" ? "Desde" : "From"} $${Math.min(...a.packages.map((p) => p.price)).toLocaleString()}${a.packages.some((p) => p.price_unit === "guest") ? (locale === "es" ? " / invitado" : "") : ""}`
-              : locale === "es"
-                ? "Paquetes próximamente"
-                : "Packages forthcoming"}
-          </p>
+          <RosterMeta artist={a} />
+          <RosterPrice artist={a} locale={locale} />
         </article>
       ))}
     </div>
+  );
+}
+
+function serviceLabel(artist: CatalogArtist, t: (value: string) => string) {
+  if (artist.serviceLine) return artist.serviceLine;
+  const named = categories[artist.category];
+  return named ? t(named) : artist.category || "";
+}
+
+function RosterMeta({ artist }: { artist: CatalogArtist }) {
+  const { t } = useLocale();
+  const service = serviceLabel(artist, t);
+  const neighborhood = artist.neighborhood.trim();
+  const description = (artist.headline || artist.bio || "").trim();
+  return (
+    <>
+      {(service || neighborhood) && (
+        <p className="mt-1 text-sm text-muted-foreground">
+          {service}
+          {service && neighborhood ? " · " : ""}
+          {neighborhood}
+        </p>
+      )}
+      {description ? <p className="mt-1 line-clamp-2 text-sm leading-snug">{description}</p> : null}
+    </>
+  );
+}
+
+function RosterPrice({ artist, locale }: { artist: CatalogArtist; locale: string }) {
+  if (!artist.packages.length) return null;
+  const starting = artist.packages.reduce((best, item) => (item.price < best.price ? item : best));
+  const unit =
+    starting.price_unit === "guest"
+      ? locale === "es"
+        ? "por invitado"
+        : "per guest"
+      : starting.price_unit === "event"
+        ? locale === "es"
+          ? "por evento"
+          : "per event"
+        : "";
+  return (
+    <p className="mt-2 font-serif text-lg">
+      {locale === "es" ? "Desde" : "From"} ${starting.price.toLocaleString()}
+      {unit ? ` ${unit}` : ""}
+    </p>
   );
 }

@@ -16,6 +16,7 @@ export function SignInAction({ label, heart = false }: { label: string; heart?: 
       asChild
       variant={heart ? "secondary" : "default"}
       size={heart ? "icon" : "default"}
+      className={heart ? "size-11" : undefined}
       aria-label={localized}
       title={localized}
     >

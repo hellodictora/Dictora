@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   Bell,
   ChevronDown,
@@ -72,6 +72,44 @@ const avatar =
 const pill =
   "inline-flex items-center gap-1.5 rounded-full border border-border bg-background/90 shadow-sm backdrop-blur";
 
+function onArtistDirectory(pathname: string) {
+  return pathname === "/app/artists" || pathname === "/app/artists/";
+}
+
+/** Working artist search on the directory. Other routes keep the link. */
+function DirectoryQueryField({ className = "" }: { className?: string }) {
+  const { t } = useLocale();
+  const search = useSearch({ from: "/app/artists/" });
+  const navigate = useNavigate({ from: "/app/artists/" });
+  return (
+    <label className={`${pill} h-12 min-w-0 flex-1 px-4 ${className}`}>
+      <Search className="size-4 shrink-0" />
+      <input
+        value={search.q}
+        aria-label={t("Find talent for your event")}
+        placeholder={t("Find talent for your event")}
+        className="h-full min-w-0 flex-1 truncate bg-transparent text-[15px] font-medium outline-none placeholder:text-foreground"
+        onChange={(event) => {
+          const q = event.target.value;
+          void navigate({ search: (old) => ({ ...old, q, page: 1 }) });
+        }}
+      />
+    </label>
+  );
+}
+
+function TalentSearch({ className = "" }: { className?: string }) {
+  const { t } = useLocale();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  if (onArtistDirectory(pathname)) return <DirectoryQueryField className={className} />;
+  return (
+    <Link to="/app/artists" className={`${pill} h-12 min-w-0 flex-1 px-4 text-[15px] font-medium ${className}`}>
+      <Search className="size-4 shrink-0" />
+      <span className="truncate">{t("Find talent for your event")}</span>
+    </Link>
+  );
+}
+
 export function MobileTopBar({
   unread = 0,
   signedIn,
@@ -137,13 +175,7 @@ export function MobileTopBar({
         </div>
       </div>
       <div className="mt-3 flex items-center gap-2">
-        <Link
-          to="/app/artists"
-          className={`${pill} h-12 min-w-0 flex-1 px-4 text-[15px] font-medium shadow-md`}
-        >
-          <Search className="size-4 shrink-0" />
-          <span className="truncate">{t("Find talent for your event")}</span>
-        </Link>
+        <TalentSearch className="shadow-md" />
         <button
           type="button"
           onClick={toggle}
@@ -187,17 +219,11 @@ export function DesktopBrowseBar({
   const { t } = useLocale();
   const { dark, toggle } = useDarkState();
   return (
-    <div className="mx-auto hidden max-w-7xl items-center gap-3 px-5 py-4 lg:flex">
+    <div className="mx-auto hidden max-w-7xl flex-wrap items-center gap-3 px-5 py-4 lg:flex">
       <Link to={signedIn ? "/app" : "/"} aria-label="Encore home" className="shrink-0">
         <Brand />
       </Link>
-      <Link
-        to="/app/artists"
-        className={`${pill} h-12 min-w-0 flex-1 px-4 text-[15px] font-medium`}
-      >
-        <Search className="size-4 shrink-0" />
-        <span className="truncate">{t("Find talent for your event")}</span>
-      </Link>
+      <TalentSearch className="min-w-48" />
       {onConcierge && (
         <button
           type="button"

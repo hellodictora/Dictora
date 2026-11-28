@@ -1,47 +1,33 @@
 import { useLocale, translate } from "@/lib/app/locale";
-import { availableOnDate, policyEstimate } from "@/lib/app/pricing";
 import { createFileRoute, ClientOnly, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useCallback } from "react";
-import {
-  Search,
-  Map,
-  LayoutGrid,
-  SlidersHorizontal,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { lazy, Suspense, useCallback, useId, useRef, useState } from "react";
+import { Map, LayoutGrid, SlidersHorizontal, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { catalogQuery } from "@/lib/app/queries";
 import { appHead } from "@/lib/app/schemas";
-import { ArtistGrid } from "@/components/app/artist-grid";
+import { ArtistGrid, type CatalogArtist } from "@/components/app/artist-grid";
 import { Empty, AppError, AppLoading } from "@/components/app/states";
-import { z } from "zod";
-import { zodValidator, fallback } from "@tanstack/zod-adapter";
+import { zodValidator } from "@tanstack/zod-adapter";
 import { Button } from "@/components/ui/button";
 import { categories } from "@/lib/app/marketplace";
 import { browseQuery } from "@/lib/app/public-queries";
+import {
+  budgetIsOpen,
+  directoryChips,
+  directorySearchSchema,
+  filterDirectory,
+  guestCount,
+  ratingIsOpen,
+  type DirectorySearch,
+} from "@/lib/app/artist-directory";
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+
 const MapView = lazy(() => import("@/components/app/discovery-map"));
-const schema = z.object({
-  q: fallback(z.string(), "").default(""),
-  where: fallback(z.string(), "").default(""),
-  date: fallback(z.string(), "").default(""),
-  guests: fallback(z.number(), 1).default(1),
-  category: fallback(z.string(), "all").default("all"),
-  tier: fallback(z.string(), "all").default("all"),
-  rating: fallback(z.number(), 0).default(0),
-  min: fallback(z.number(), 0).default(0),
-  max: fallback(z.number(), 1000000).default(1000000),
-  verified: fallback(z.boolean(), false).default(false),
-  founding: fallback(z.boolean(), false).default(false),
-  available: fallback(z.boolean(), false).default(false),
-  sort: fallback(z.string(), "recommended").default("recommended"),
-  view: fallback(z.string(), "grid").default("grid"),
-  page: fallback(z.number(), 1).default(1),
-});
+const TIERS = ["all", "Essential", "Signature", "Premier"];
+
 export const Route = createFileRoute("/app/artists/")({
   staticData: { sitemap: true },
-  validateSearch: zodValidator(schema),
+  validateSearch: zodValidator(directorySearchSchema),
   head: () =>
     appHead(
       "New Orleans artists",
@@ -53,13 +39,18 @@ export const Route = createFileRoute("/app/artists/")({
   errorComponent: AppError,
   notFoundComponent: () => <Empty title="Artists not found" detail="Explore the Encore roster." />,
 });
+
 function Artists() {
   const { t, locale } = useLocale();
   const { data: market } = useSuspenseQuery(browseQuery());
-  const data = market.artists;
+  const data = market.artists as CatalogArtist[];
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const update = (value: Partial<z.infer<typeof schema>>) => {
+  const filtersButton = useRef<HTMLButtonElement>(null);
+  const [desktopFilters, setDesktopFilters] = useState(false);
+  const [mobileFilters, setMobileFilters] = useState(false);
+  const [draft, setDraft] = useState<DirectorySearch>(search);
+  const update = (value: Partial<DirectorySearch>) => {
     void navigate({ search: (old) => ({ ...old, ...value, page: value.page ?? 1 }) });
   };
   const select = useCallback(
@@ -68,218 +59,167 @@ function Artists() {
     },
     [navigate],
   );
-  const guests = Math.max(1, Math.min(10000, search.guests));
-  const price = (a: (typeof data)[number]) =>
-    a.packages.length
-      ? Math.min(...a.packages.map((p) => p.price * (p.price_unit === "guest" ? guests : 1)))
-      : Infinity;
-  const filtered = data
-    .filter((a) => {
-      const quote = price(a);
-      const slots = market.availability.filter((v) => v.artist_id === a.id);
-      return (
-        (search.category === "all" || a.category === search.category) &&
-        (search.tier === "all" || a.tier === search.tier) &&
-        (!search.verified || a.verified) &&
-        (!search.founding || Boolean(a.foundingSlot)) &&
-        a.rating >= search.rating &&
-        quote >= search.min &&
-        quote <= search.max &&
-        `${a.stage_name} ${a.bio} ${a.headline}`.toLowerCase().includes(search.q.toLowerCase()) &&
-        (!search.where ||
-          search.where.toLowerCase() === "new orleans" ||
-          a.neighborhood.toLowerCase().includes(search.where.toLowerCase())) &&
-        (!search.available || (Boolean(search.date) && availableOnDate(slots, search.date)))
-      );
-    })
-    .sort((a, b) =>
-      search.sort === "price_low"
-        ? price(a) - price(b)
-        : search.sort === "price_high"
-          ? price(b) - price(a)
-          : search.sort === "name"
-            ? a.stage_name.localeCompare(b.stage_name)
-            : Number(b.featured) - Number(a.featured) || b.rating - a.rating,
-    );
+  const categoryName = (id: string) => (categories[id] ? t(categories[id]) : id);
+  const chips = directoryChips(search, t, categoryName);
+  const filtered = filterDirectory(data, market.availability, search);
+  const draftCount = filterDirectory(data, market.availability, { ...draft, q: search.q }).length;
   const pages = Math.max(1, Math.ceil(filtered.length / 12));
   const page = Math.max(1, Math.min(pages, Math.floor(search.page)));
+  const openMobileFilters = () => {
+    setDraft(search);
+    setMobileFilters(true);
+  };
+  const closeMobileFilters = (apply: boolean) => {
+    if (apply) update({ ...draft, q: search.q, view: search.view, sort: search.sort, page: 1 });
+    setMobileFilters(false);
+  };
   return (
     <>
       <p className="text-sm text-muted-foreground">{t("THE ENCORE ROSTER")}</p>
       <h1 className="mb-7 mt-2 font-serif text-4xl">{t("Find your next encore.")}</h1>
-      <div className="grid gap-3 border-y border-border py-5 sm:grid-cols-2 lg:grid-cols-5">
-        <label className="text-xs">
-          {t("Where")}
-          <Input
-            aria-label={t("Where")}
-            value={search.where}
-            onChange={(e) => update({ where: e.target.value })}
-            placeholder={t("New Orleans / neighborhood")}
-          />
-        </label>
-        <label className="text-xs">
-          {t("When")}
-          <Input
-            aria-label={t("When")}
-            type="date"
-            value={search.date}
-            onChange={(e) => update({ date: e.target.value })}
-          />
-        </label>
-        <label className="text-xs">
-          {t("Guests")}
-          <Input
-            aria-label={t("Guests")}
-            type="number"
-            min={1}
-            max={10000}
-            value={guests}
-            onChange={(e) => update({ guests: Number(e.target.value) || 1 })}
-          />
-        </label>
-        <label className="text-xs">
-          {t("Category")}
-          <select
-            aria-label={t("Category")}
-            value={search.category}
-            onChange={(e) => update({ category: e.target.value })}
-            className="h-10 w-full rounded-md border border-input bg-background px-3"
-          >
-            <option value="all">{t("All artists")}</option>
-            {Object.entries(categories).map(([k, v]) => (
-              <option key={k} value={k}>
-                {t(v)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs">
-          {t("Artist or style")}
-          <div className="relative">
-            <Search className="absolute left-3 top-3 size-4" />
-            <Input
-              aria-label={t("Artist or style")}
-              className="pl-9"
-              value={search.q}
-              onChange={(e) => update({ q: e.target.value })}
-              placeholder={t("Jazz, brass, soul…")}
-            />
-          </div>
-        </label>
+      <div className="hidden gap-3 border-y border-border py-5 lg:grid lg:grid-cols-[minmax(14rem,1.6fr)_12.5rem_5.75rem_minmax(14rem,1.3fr)]">
+        <EventFields value={search} onChange={update} />
       </div>
-      <details className="border-b border-border py-4">
-        <summary className="flex cursor-pointer items-center gap-2 text-sm">
-          <SlidersHorizontal className="size-4" />
-          {t("Filters")}
-        </summary>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {[
-            ["Minimum price", "min"],
-            ["Maximum price", "max"],
-            ["Minimum rating", "rating"],
-          ].map(([label, key]) => (
-            <label className="text-xs" key={key}>
-              {t(label)}
-              <Input
-                aria-label={t(label)}
-                type="number"
-                min={0}
-                max={key === "rating" ? 5 : 1000000}
-                step={key === "rating" ? 0.1 : 1}
-                value={search[key as "min" | "max" | "rating"]}
-                onChange={(e) => update({ [String(key)]: Number(e.target.value) })}
-              />
-            </label>
-          ))}
-          <label className="text-xs">
-            {t("Tier")}
-            <select
-              aria-label={t("Tier")}
-              className="h-10 w-full rounded-md border border-input bg-background px-2"
-              value={search.tier}
-              onChange={(e) => update({ tier: e.target.value })}
-            >
-              {["all", "Essential", "Signature", "Premier"].map((t) => (
-                <option key={t} value={t}>
-                  {t === "all" ? translate(locale, "All tiers") : t}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={search.verified}
-              onChange={(e) => update({ verified: e.target.checked })}
-            />
-            {t("Verified")}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={search.founding}
-              onChange={(e) => update({ founding: e.target.checked })}
-            />
-            {t("Founding Artists")}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={search.available}
-              onChange={(e) => update({ available: e.target.checked })}
-            />
-            {t("Available on date")}
-          </label>
-        </div>
-        {search.available && !search.date && (
-          <p className="mt-3 text-sm text-muted-foreground">
-            {t("Select a date to check published availability.")}
-          </p>
-        )}
-      </details>
-      <div className="my-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm">
+      <div className="my-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="mr-auto text-sm">
           {filtered.length} {t("artists")}{" "}
           <span className="text-muted-foreground">{t("· New Orleans")}</span>
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            ref={filtersButton}
+            type="button"
+            variant="outline"
+            className="lg:hidden"
+            aria-expanded={mobileFilters}
+            aria-controls="directory-filter-sheet"
+            onClick={openMobileFilters}
+          >
+            <SlidersHorizontal />
+            {t("Filters")}
+            {chips.length > 0 ? <span className="text-muted-foreground">{chips.length}</span> : null}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="hidden lg:inline-flex"
+            aria-expanded={desktopFilters}
+            aria-controls="directory-filters"
+            onClick={() => setDesktopFilters((open) => !open)}
+          >
+            <SlidersHorizontal />
+            {t("Filters")}
+            {chips.length > 0 ? <span className="text-muted-foreground">{chips.length}</span> : null}
+          </Button>
           <select
             aria-label={t("Sort artists")}
-            className="rounded-md border border-input bg-background px-2 text-sm"
+            className="h-10 max-w-40 rounded-md border border-input bg-background px-2 text-sm"
             value={search.sort}
-            onChange={(e) => update({ sort: e.target.value })}
+            onChange={(event) => update({ sort: event.target.value })}
           >
             {[
               ["recommended", "Recommended"],
               ["price_low", "Price: low to high"],
               ["price_high", "Price: high to low"],
               ["name", "Name"],
-            ].map(([k, v]) => (
-              <option key={k} value={k}>
-                {t(v)}
+            ].map(([key, label]) => (
+              <option key={key} value={key}>
+                {t(label)}
               </option>
             ))}
           </select>
-          <Button
-            variant={search.view === "grid" ? "default" : "outline"}
-            size="icon"
-            title={t("Grid view")}
-            aria-label={t("Grid view")}
-            onClick={() => update({ view: "grid" })}
-          >
-            <LayoutGrid />
-          </Button>
-          <Button
-            variant={search.view === "map" ? "default" : "outline"}
-            size="icon"
-            title={t("Map view")}
-            aria-label={t("Map view")}
-            onClick={() => update({ view: "map" })}
-          >
-            <Map />
-          </Button>
+          <div className="flex shrink-0 gap-2">
+            <Button
+              variant={search.view === "grid" ? "default" : "outline"}
+              size="icon"
+              title={t("Grid view")}
+              aria-label={t("Grid view")}
+              aria-pressed={search.view === "grid"}
+              onClick={() => update({ view: "grid", page })}
+            >
+              <LayoutGrid />
+            </Button>
+            <Button
+              variant={search.view === "map" ? "default" : "outline"}
+              size="icon"
+              title={t("Map view")}
+              aria-label={t("Map view")}
+              aria-pressed={search.view === "map"}
+              onClick={() => update({ view: "map", page })}
+            >
+              <Map />
+            </Button>
+          </div>
         </div>
       </div>
+      <div id="directory-filters" className="hidden lg:block">
+        {desktopFilters && (
+          <div className="mb-6 rounded-2xl border border-border p-4">
+            <FilterFields value={search} onChange={update} locale={locale} withDate />
+          </div>
+        )}
+      </div>
+      {chips.length > 0 && (
+        <div className="mb-6 hidden flex-wrap gap-2 lg:flex" aria-label={t("Active filters")}>
+          {chips.map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-3 text-sm"
+              aria-label={`${t("Remove filter")}: ${chip.label}`}
+              onClick={() => update(chip.clear)}
+            >
+              {chip.label}
+              <X className="size-3.5" />
+            </button>
+          ))}
+        </div>
+      )}
+      <Sheet
+        open={mobileFilters}
+        onOpenChange={(open) => {
+          if (open) openMobileFilters();
+          else setMobileFilters(false);
+        }}
+      >
+        <SheetContent
+          id="directory-filter-sheet"
+          side="bottom"
+          className="encore-theme flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-t-[22px] p-0 lg:hidden"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            filtersButton.current?.focus();
+          }}
+        >
+          <SheetHeader className="px-5 pb-2 pt-5 text-left">
+            <SheetTitle className="font-serif text-2xl font-normal">{t("Filters")}</SheetTitle>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <EventFields
+                value={draft}
+                onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+              />
+            </div>
+            <div className="mt-4">
+              <FilterFields
+                value={draft}
+                onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+                locale={locale}
+                withDate={false}
+              />
+            </div>
+          </div>
+          <SheetFooter className="shrink-0 gap-2 border-t border-border bg-background px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:justify-between">
+            <Button type="button" variant="outline" onClick={() => closeMobileFilters(false)}>
+              {t("Cancel")}
+            </Button>
+            <Button type="button" onClick={() => closeMobileFilters(true)}>
+              {t("Show results")} ({draftCount})
+            </Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
       {filtered.length ? (
         search.view === "map" ? (
           <ClientOnly fallback={<AppLoading />}>
@@ -290,10 +230,7 @@ function Artists() {
         ) : (
           <>
             <ArtistGrid artists={filtered.slice((page - 1) * 12, page * 12)} />
-            <nav
-              aria-label={t("Results pages")}
-              className="mt-10 flex items-center justify-center gap-5"
-            >
+            <nav aria-label={t("Results pages")} className="mt-10 flex items-center justify-center gap-5">
               <Button
                 variant="outline"
                 size="icon"
@@ -320,10 +257,193 @@ function Artists() {
         )
       ) : (
         <Empty
-          title={t("No artists found")}
+          title="No artists found"
           detail="Try another neighborhood, price or category. Date filters show published availability only."
-        />
+        >
+          {chips.map((chip) => (
+            <Button key={chip.id} type="button" variant="outline" onClick={() => update(chip.clear)}>
+              {chip.id === "q" ? t("Clear search") : `${t("Remove filter")}: ${chip.label}`}
+            </Button>
+          ))}
+        </Empty>
       )}
     </>
+  );
+}
+
+function EventFields({
+  value,
+  onChange,
+}: {
+  value: DirectorySearch;
+  onChange: (patch: Partial<DirectorySearch>) => void;
+}) {
+  const { t } = useLocale();
+  return (
+    <>
+      <label className="min-w-0 text-xs">
+        {t("Where")}
+        <Input
+          aria-label={t("Where")}
+          value={value.where}
+          onChange={(event) => onChange({ where: event.target.value })}
+          placeholder={t("New Orleans / neighborhood")}
+        />
+      </label>
+      <label className="min-w-0 text-xs">
+        {t("When")}
+        <Input
+          aria-label={t("When")}
+          type="date"
+          value={value.date}
+          onChange={(event) => onChange({ date: event.target.value })}
+        />
+      </label>
+      <label className="min-w-0 text-xs">
+        {t("Guests")}
+        <Input
+          aria-label={t("Guests")}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={10000}
+          value={guestCount(value)}
+          onChange={(event) => onChange({ guests: Number(event.target.value) || 1 })}
+        />
+      </label>
+      <label className="min-w-0 text-xs">
+        {t("Category")}
+        <select
+          aria-label={t("Category")}
+          value={value.category}
+          onChange={(event) => onChange({ category: event.target.value })}
+          className="h-10 w-full rounded-md border border-input bg-background px-3"
+        >
+          <option value="all">{t("All artists")}</option>
+          {Object.entries(categories).map(([key, name]) => (
+            <option key={key} value={key}>
+              {t(name)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+}
+
+function FilterFields({
+  value,
+  onChange,
+  locale,
+  withDate,
+}: {
+  value: DirectorySearch;
+  onChange: (patch: Partial<DirectorySearch>) => void;
+  locale: "en" | "es";
+  withDate: boolean;
+}) {
+  const { t } = useLocale();
+  const availableDateId = useId();
+  const tiers = TIERS.includes(value.tier) ? TIERS : [value.tier, ...TIERS];
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="text-xs sm:col-span-2 lg:col-span-1">
+        <p className="mb-1 font-medium">{budgetIsOpen(value) ? t("Any budget") : t("Minimum price")}</p>
+        <div className="grid grid-cols-2 gap-2">
+          <label>
+            {t("Minimum price")}
+            <Input
+              aria-label={t("Minimum price")}
+              type="number"
+              min={0}
+              max={1000000}
+              value={value.min}
+              onChange={(event) => onChange({ min: Number(event.target.value) })}
+            />
+          </label>
+          <label>
+            {t("Maximum price")}
+            <Input
+              aria-label={t("Maximum price")}
+              type="number"
+              min={0}
+              max={1000000}
+              value={value.max}
+              onChange={(event) => onChange({ max: Number(event.target.value) })}
+            />
+          </label>
+        </div>
+      </div>
+      <label className="text-xs">
+        {ratingIsOpen(value) ? t("Any rating") : t("Minimum rating")}
+        <Input
+          aria-label={t("Minimum rating")}
+          type="number"
+          min={0}
+          max={5}
+          step={0.1}
+          value={value.rating}
+          onChange={(event) => onChange({ rating: Number(event.target.value) })}
+        />
+      </label>
+      <label className="text-xs">
+        {t("Tier")}
+        <select
+          aria-label={t("Tier")}
+          className="h-10 w-full rounded-md border border-input bg-background px-2"
+          value={value.tier}
+          onChange={(event) => onChange({ tier: event.target.value })}
+        >
+          {tiers.map((tier) => (
+            <option key={tier} value={tier}>
+              {tier === "all" ? translate(locale, "All tiers") : tier}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={value.verified}
+          onChange={(event) => onChange({ verified: event.target.checked })}
+        />
+        {t("Verified")}
+      </label>
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={value.founding}
+          onChange={(event) => onChange({ founding: event.target.checked })}
+        />
+        {t("Founding Artists")}
+      </label>
+      <div className="text-sm">
+        <label className="flex min-h-11 items-center gap-2">
+          <input
+            type="checkbox"
+            checked={value.available}
+            onChange={(event) => onChange({ available: event.target.checked })}
+          />
+          {t("Available on date")}
+        </label>
+        {withDate && value.available && (
+          <label className="mt-2 block text-xs" htmlFor={availableDateId}>
+            {t("When")}
+            <Input
+              id={availableDateId}
+              aria-label={t("When")}
+              type="date"
+              value={value.date}
+              onChange={(event) => onChange({ date: event.target.value })}
+            />
+          </label>
+        )}
+        {value.available && !value.date && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {t("Select a date to check published availability.")}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

@@ -71,7 +71,7 @@ function PrivateWishlistHeart({ artistId, name }: { artistId: string; name: stri
         aria-label={`Save ${name}`}
         title={`Save ${name}`}
         aria-pressed={saved}
-        className="size-10"
+        className="size-11"
         onClick={() => setOpen(true)}
       >
         <Heart className={saved ? "fill-current" : ""} />

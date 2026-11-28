@@ -103,7 +103,7 @@ export function VisitorChrome({ children }: { children: ReactNode }) {
         <MobileRuntime />
         {browse.data?.sample ? (
           <p className="px-4 pb-1 text-center text-xs text-muted-foreground">
-            Sample data. This roster is a preview until Supabase is connected.
+            {t("Sample roster.")}
           </p>
         ) : null}
         <main id="app-content" className="mx-auto max-w-7xl px-5 pb-32 pt-3 lg:pb-16 lg:pt-6">
