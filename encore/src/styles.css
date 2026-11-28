@@ -328,13 +328,19 @@
   --muted-foreground: oklch(0.78 0.015 85);
   --border: oklch(0.48 0.025 255);
   --input: var(--border);
-  --ring: var(--secondary);
+  --ring: var(--encore-brass-light);
   --destructive: oklch(0.76 0.13 25);
   --destructive-foreground: var(--background);
   --card: var(--background);
   --card-foreground: var(--foreground);
   --popover: var(--background);
   --popover-foreground: var(--foreground);
+}
+.encore-app.encore-dark :focus-visible {
+  outline-style: solid !important;
+  outline-width: 2px !important;
+  outline-color: var(--encore-brass-light) !important;
+  outline-offset: 3px !important;
 }
 @media (max-width: 767px) {
   .encore-app button,
