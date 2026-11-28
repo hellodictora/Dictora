@@ -150,17 +150,17 @@ export function MobileTopBar({
   );
   return (
     <div className="encore-mobile-top px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] lg:hidden">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-1">
         <Link
           to="/app/artists"
-          className={`${pill} h-9 min-w-0 shrink px-3 text-sm font-medium`}
+          className={`${pill} h-9 min-w-0 shrink px-2 text-sm font-medium`}
           aria-label={t("Market: New Orleans")}
         >
           <MapPin className="size-3.5 shrink-0 text-[var(--encore-brass)]" />
-          <span className="truncate">New Orleans</span>
-          <ChevronDown className="size-3.5 shrink-0" />
+          <span className="whitespace-nowrap">New Orleans</span>
+          <ChevronDown className="size-3.5 shrink-0 max-[23rem]:hidden" />
         </Link>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center">
           {extra}
           {signedIn ? (
             <Link

@@ -90,13 +90,14 @@ function Artists() {
             ref={filtersButton}
             type="button"
             variant="outline"
-            className="h-8 px-2 lg:hidden sm:h-9 sm:px-4"
+            className="h-8 w-8 px-0 lg:hidden sm:h-9 sm:w-auto sm:px-4"
             aria-expanded={mobileFilters}
             aria-controls="directory-filter-sheet"
+            aria-label={t("Filters")}
             onClick={openMobileFilters}
           >
             <SlidersHorizontal />
-            {t("Filters")}
+            <span className="sr-only sm:not-sr-only">{t("Filters")}</span>
           </Button>
           <Button
             type="button"
@@ -192,7 +193,7 @@ function Artists() {
             filtersButton.current?.focus();
           }}
         >
-          <SheetHeader className="px-5 pb-2 pt-5 text-left">
+          <SheetHeader className="px-5 pb-1 pt-4 text-left">
             <SheetTitle className="font-serif text-2xl font-normal">{t("Filters")}</SheetTitle>
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
@@ -211,11 +212,11 @@ function Artists() {
               />
             </div>
           </div>
-          <SheetFooter className="shrink-0 gap-2 border-t border-border bg-background px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:justify-between">
-            <Button type="button" variant="outline" onClick={() => closeMobileFilters(false)}>
+          <SheetFooter className="shrink-0 flex-row items-center justify-between gap-2 border-t border-border bg-background px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <Button type="button" variant="outline" className="shrink-0" onClick={() => closeMobileFilters(false)}>
               {t("Cancel")}
             </Button>
-            <Button type="button" onClick={() => closeMobileFilters(true)}>
+            <Button type="button" className="min-w-0 flex-1 px-3" onClick={() => closeMobileFilters(true)}>
               {t("Show results")} ({draftCount})
             </Button>
           </SheetFooter>
@@ -347,7 +348,7 @@ function FilterFields({
   const availableDateId = useId();
   const tiers = TIERS.includes(value.tier) ? TIERS : [value.tier, ...TIERS];
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -392,10 +393,14 @@ function FilterFields({
         )}
       </div>
       <div className="text-xs sm:col-span-2 lg:col-span-1">
-        <p className="mb-1 font-medium">{budgetIsOpen(value) ? t("Any budget") : t("Minimum price")}</p>
+        {budgetIsOpen(value) ? <p className="mb-1 font-medium">{t("Any budget")}</p> : null}
         <div className="grid grid-cols-2 gap-2">
           <label>
-            {t("Minimum price")}
+            {budgetIsOpen(value) ? (
+              <span className="sr-only">{t("Minimum price")}</span>
+            ) : (
+              t("Minimum price")
+            )}
             <Input
               aria-label={t("Minimum price")}
               type="number"
@@ -406,7 +411,11 @@ function FilterFields({
             />
           </label>
           <label>
-            {t("Maximum price")}
+            {budgetIsOpen(value) ? (
+              <span className="sr-only">{t("Maximum price")}</span>
+            ) : (
+              t("Maximum price")
+            )}
             <Input
               aria-label={t("Maximum price")}
               type="number"
