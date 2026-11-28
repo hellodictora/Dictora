@@ -3,19 +3,16 @@ import { Link, useRouter, type ErrorComponentProps } from "@tanstack/react-route
 import { useEffect } from "react";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 import { Button } from "@/components/ui/button";
-import { LoaderCircle } from "lucide-react";
+import { EncoreSparkle } from "./brand";
 export function AppLoading() {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   return (
     <div className="encore-theme min-h-72 bg-background py-8 text-foreground" role="status">
-      <div className="mb-6 flex items-center justify-center gap-3">
-        <LoaderCircle className="animate-spin" />
-        {t("Loading Encore…")}
-      </div>
+      <p className="sr-only">{t("Loading Encore…")}</p>
       <div aria-hidden="true" className="grid animate-pulse grid-cols-2 gap-5 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <div key={i}>
-            <div className="aspect-[4/3] rounded-md bg-muted" />
+            <div className="aspect-[4/3] rounded-[22px] bg-muted" />
             <div className="mt-4 h-5 w-3/4 rounded-sm bg-muted" />
             <div className="mt-3 h-3 w-1/2 rounded-sm bg-muted" />
           </div>
@@ -63,7 +60,8 @@ export function Empty({ title, detail }: { title: string; detail: string }) {
   const { t, locale } = useLocale();
   return (
     <div className="border-y border-border py-12 text-center">
-      <h2 className="font-serif text-2xl">{t(title)}</h2>
+      <EncoreSparkle className="mx-auto size-8" />
+      <h2 className="mt-4 font-serif text-2xl">{t(title)}</h2>
       <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">{t(detail)}</p>
     </div>
   );

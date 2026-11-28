@@ -1,46 +1,41 @@
-/** The Encore curtain mark: navy proscenium and brass star, brass on a dark ground. */
-export function CurtainCall({ className = "size-8" }: { className?: string }) {
+import { useId } from "react";
+
+/** Gold four-point sparkle with a smaller companion star. */
+export function EncoreSparkle({ className = "size-8" }: { className?: string }) {
+  const id = useId().replace(/:/g, "");
   return (
-    <svg
-      viewBox="0 0 240 240"
-      className={`${className} shrink-0 text-[#14202E] [.encore-dark_&]:text-[#C8A96A]`}
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 64 64" className={`${className} shrink-0`} aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#F3DC9B" />
+          <stop offset="0.48" stopColor="#CE9F4C" />
+          <stop offset="1" stopColor="#8E5F27" />
+        </linearGradient>
+      </defs>
       <path
-        d="M44 199 V100 A76 76 0 0 1 196 100 V199"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="14"
-        strokeLinecap="round"
+        fill={`url(#${id})`}
+        d="M32 6 L36.2 26.2 L56 32 L36.2 37.8 L32 58 L27.8 37.8 L8 32 L27.8 26.2 Z"
       />
       <path
-        d="M58 102 A62 62 0 0 1 112 42 C104 84 94 122 74 150 C82 170 78 190 66 204 L58 204 Z"
-        fill="currentColor"
-      />
-      <path
-        d="M182 102 A62 62 0 0 0 128 42 C136 84 146 122 166 150 C158 170 162 190 174 204 L182 204 Z"
-        fill="currentColor"
-      />
-      <path
-        d="M120 117 L124.4 128.9 L137.1 129.4 L127.1 137.3 L130.6 149.6 L120 142.5 L109.4 149.6 L112.9 137.3 L102.9 129.4 L115.6 128.9 Z"
-        className="fill-[#8A6D35] [.encore-dark_&]:fill-[#F4F1EA]"
-      />
-      <path
-        d="M30 204 H210"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="10"
-        strokeLinecap="round"
+        fill={`url(#${id})`}
+        d="M50 4 L51.6 10.2 L58 12 L51.6 13.8 L50 20 L48.4 13.8 L42 12 L48.4 10.2 Z"
       />
     </svg>
   );
 }
 
-export function Brand() {
+export function Brand({ tagline = false }: { tagline?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2">
-      <CurtainCall />
-      <span className="font-serif text-2xl leading-none">Encore</span>
+    <span className="inline-flex items-center gap-2.5">
+      <EncoreSparkle className="size-7" />
+      <span className="flex flex-col">
+        <span className="encore-wordmark text-[1.35rem] leading-none text-foreground">ENCORE</span>
+        {tagline && (
+          <span className="mt-1 text-[9px] font-medium tracking-[0.22em] text-[var(--encore-brass)]">
+            TALENT WORTH REPEATING
+          </span>
+        )}
+      </span>
     </span>
   );
 }

@@ -6,6 +6,7 @@ import { ArtistGrid, mediaSource, type CatalogArtist } from "./artist-grid";
 import { SearchOmnibox } from "./search-omnibox";
 import { JournalModule } from "./journal-public";
 import weddingStage from "@/assets/encore-wedding-stage.jpg";
+import { EncoreSparkle } from "./brand";
 import { MobileCategoryTabs } from "./mobile-chrome";
 export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; name: string }) {
   const { t } = useLocale();
@@ -42,32 +43,38 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
   return (
     <>
       <MobileCategoryTabs />
-      <section className="relative mb-7 min-h-80 overflow-hidden rounded-2xl bg-primary text-primary-foreground lg:min-h-[28rem]">
+      <section className="relative mb-7 min-h-80 overflow-hidden rounded-[22px] bg-primary text-primary-foreground lg:min-h-[28rem]">
         <img
-          src={weddingStage}
+          src="/encore/assets/photos/tasha.jpg"
           fetchPriority="high"
           decoding="async"
-          width={1600}
-          height={912}
-          alt={t("Illustrative New Orleans wedding reception with a live jazz band")}
-          className="absolute inset-0 size-full object-cover"
+          width={1200}
+          height={900}
+          alt={t("Tasha Monroe, jazz vocalist")}
+          className="absolute inset-0 size-full object-cover object-[center_18%]"
         />
         <div className="encore-cover absolute inset-0" />
         <div className="relative max-w-2xl px-5 py-9 sm:px-10 sm:py-12">
-          <p className="text-sm">
+          <EncoreSparkle className="size-6" />
+          <p className="mt-3 text-[11px] font-medium tracking-[0.16em]">
             {t("NEW ORLEANS, IN SEASON · HELLO,")} {name.toUpperCase()}
           </p>
-          <h1 className="mt-5 font-serif text-4xl sm:text-5xl">Encore</h1>
-          <p className="mt-4 max-w-sm text-xl leading-relaxed">
+          <h1 className="encore-wordmark mt-4 text-4xl text-primary-foreground sm:text-6xl">ENCORE</h1>
+          <p className="mt-4 max-w-sm font-serif text-2xl leading-snug">
             {t("The talent that they will ask for again.")}
           </p>
-          <Button asChild variant="secondary" className="mt-7 h-11 rounded-full px-5">
+          <p className="mt-3 text-[11px] font-medium tracking-[0.22em] text-[var(--encore-brass-light)]">
+            TALENT WORTH REPEATING
+          </p>
+          <Button
+            asChild
+            className="mt-7 h-11 rounded-full bg-[var(--encore-brass)] px-5 text-primary-foreground hover:bg-[var(--encore-brass)]/90"
+          >
             <Link to="/app/artists">
               {t("Find your artists")}
               <ArrowUpRight />
             </Link>
           </Button>
-          <p className="mt-8 text-xs">{t("NEW ORLEANS · LIVE MUSIC & EXTRAORDINARY OCCASIONS")}</p>
         </div>
       </section>
       <div className="hidden lg:block">

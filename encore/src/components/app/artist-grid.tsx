@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Star, MapPin } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Star } from "lucide-react";
 import type { Json } from "@/integrations/supabase/types";
 import type { getCatalog } from "@/lib/app/data.functions";
 import { WishlistHeart } from "./wishlist-heart";
@@ -24,7 +23,7 @@ export function ArtistGrid({
   /** On phones, show a horizontal snap row like the mobile app. */
   carousel?: boolean;
 }) {
-  const { locale, t } = useLocale();
+  const { locale } = useLocale();
   return (
     <div
       className={
@@ -38,14 +37,6 @@ export function ArtistGrid({
           key={a.id}
           className={carousel ? "w-[72%] shrink-0 snap-start sm:w-auto" : undefined}
         >
-          {a.foundingSlot && (
-            <p className="mb-2 text-xs font-medium text-primary">
-              Founding Artist #{a.foundingSlot}
-            </p>
-          )}
-          {a.featured && (
-            <p className="mb-2 text-xs font-medium text-primary">Featured · Artist Pro placement</p>
-          )}
           <div className="relative">
             <Link
               to="/app/artists/$slug"
@@ -59,44 +50,32 @@ export function ArtistGrid({
                 decoding="async"
                 width={800}
                 height={600}
-                className="aspect-[4/3] w-full rounded-2xl object-cover transition-opacity hover:opacity-90 sm:rounded-md"
+                className="aspect-[4/3] w-full rounded-[22px] object-cover transition-opacity hover:opacity-90"
               />
             </Link>
+            <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/80 px-2.5 py-1 text-xs font-medium backdrop-blur">
+              <Star className="size-3.5 fill-current text-[var(--encore-brass)]" />
+              {a.rating}
+            </span>
             <div className="absolute right-3 top-3">
               <WishlistHeart artistId={a.id} name={a.stage_name} />
             </div>
           </div>
-          <div className="mt-4 flex items-start justify-between gap-2">
-            <h3 className="font-serif text-xl leading-snug">
-              <Link to="/app/artists/$slug" params={{ slug: a.slug }}>
-                {a.stage_name}
-              </Link>
-            </h3>
-            <span className="flex shrink-0 items-center gap-1 text-sm">
-              <Star className="size-3.5" />
-              {a.rating}
-            </span>
-          </div>
-          <p className="mt-1 truncate text-sm text-muted-foreground">{a.headline || a.category}</p>
-          <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-            <MapPin className="size-3" />
-            {a.neighborhood}
-            {a.verified ? ` · ${t("Verified")}` : ""}
+          <h3 className="mt-3 font-serif text-xl leading-snug">
+            <Link to="/app/artists/$slug" params={{ slug: a.slug }}>
+              {a.stage_name}
+            </Link>
+          </h3>
+          <p className="mt-1 truncate text-sm text-muted-foreground">
+            {a.headline || a.category} · {a.neighborhood}
           </p>
-          <div className="mt-3 flex items-center justify-between gap-2">
-            <span className="text-sm">
-              {a.packages.length
-                ? `${locale === "es" ? "Desde" : "From"} $${Math.min(...a.packages.map((p) => p.price)).toLocaleString()}${a.packages.some((p) => p.price_unit === "guest") ? (locale === "es" ? " / invitado" : " / guest") : ""}`
-                : locale === "es"
-                  ? "Paquetes próximamente"
-                  : "Packages forthcoming"}
-            </span>
-            <Button asChild variant="link" size="sm" className="px-0">
-              <Link to="/app/artists/$slug" params={{ slug: a.slug }}>
-                {locale === "es" ? "Ver artista" : "View artist"}
-              </Link>
-            </Button>
-          </div>
+          <p className="mt-2 font-serif text-lg">
+            {a.packages.length
+              ? `${locale === "es" ? "Desde" : "From"} $${Math.min(...a.packages.map((p) => p.price)).toLocaleString()}${a.packages.some((p) => p.price_unit === "guest") ? (locale === "es" ? " / invitado" : "") : ""}`
+              : locale === "es"
+                ? "Paquetes próximamente"
+                : "Packages forthcoming"}
+          </p>
         </article>
       ))}
     </div>

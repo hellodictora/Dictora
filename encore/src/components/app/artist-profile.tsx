@@ -54,6 +54,11 @@ export function ArtistProfile({
   return (
     <>
       <div className="relative -mx-5 mb-5 sm:mx-0">
+        <Button asChild variant="secondary" size="icon" className="absolute left-4 top-4 z-10 rounded-full">
+          <Link to="/app/artists" aria-label={t("All artists")}>
+            <ChevronLeft />
+          </Link>
+        </Button>
         <img
           src={images[photo] || mediaSource(artist.media)}
           alt={`${artist.stage_name} gallery image ${photo + 1}`}
@@ -115,8 +120,9 @@ export function ArtistProfile({
             {artist.foundingSlot}
           </p>
         )}
-        <p className="text-sm text-muted-foreground">
-          {artist.neighborhood} · {artist.tier}
+        <p className="text-sm text-[var(--encore-brass)]">
+          {artist.neighborhood}
+          {artist.featured ? ` · ${t("Encore Elite")}` : ""}
         </p>
         <h1 className="mt-2 font-serif text-4xl sm:text-5xl">{artist.stage_name}</h1>
         <div className="my-4 flex flex-wrap items-center gap-5 text-sm">

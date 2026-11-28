@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useLocale } from "@/lib/app/locale";
-import { Brand, CurtainCall } from "./brand";
+import { Brand, EncoreSparkle } from "./brand";
 
 /**
  * Shared Encore chrome: location, search, theme, and avatar.
@@ -89,9 +89,6 @@ export function MobileTopBar({
     <div className="encore-mobile-top px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] lg:hidden">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <Link to={signedIn ? "/app" : "/"} aria-label="Encore home" className="shrink-0">
-            <CurtainCall className="size-8" />
-          </Link>
           <Link
             to="/app/artists"
             className={`${pill} h-9 px-3 text-sm font-medium`}
@@ -367,8 +364,8 @@ export function MobileTabBar({
           onClick={onConcierge}
           className="relative flex h-16 flex-col items-center justify-end gap-1 pb-2 text-[11px] font-medium text-foreground"
         >
-          <span className="absolute -top-5 grid size-14 place-items-center rounded-full border-4 border-background bg-[var(--encore-ink)] text-[var(--encore-brass-light)] shadow-lg">
-            <Feather className="size-6" />
+          <span className="absolute -top-5 grid size-14 place-items-center rounded-full border-4 border-background bg-[var(--encore-ink)] shadow-lg">
+            <EncoreSparkle className="size-7" />
           </span>
           {t(conciergeLabel)}
         </button>

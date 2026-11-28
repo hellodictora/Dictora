@@ -197,6 +197,11 @@
 .encore-app .font-serif {
   font-family: "DM Serif Display", serif;
 }
+.encore-wordmark {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+}
 .encore-cover {
   background: linear-gradient(
     90deg,

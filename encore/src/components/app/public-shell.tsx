@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Outlet, useNavigate } from "@tanstack/react-router";
+import { Link, Outlet } from "@tanstack/react-router";
 import { browseQuery } from "@/lib/app/public-queries";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "./shell";
@@ -30,6 +30,8 @@ import {
   MobileTopBar,
   MoreLink,
 } from "./mobile-chrome";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { EncoreSparkle } from "./brand";
 
 export function PublicShell() {
   return (
@@ -63,9 +65,9 @@ function LocalizedPublicShell() {
 export function VisitorChrome({ children }: { children: ReactNode }) {
   const { t, locale } = useLocale();
   const browse = useQuery(browseQuery());
-  const navigate = useNavigate();
   const [moreOpen, setMoreOpen] = useState(false);
-  const signIn = (returnTo: string) => void navigate({ to: "/auth", search: { returnTo } });
+  const [conciergeOpen, setConciergeOpen] = useState(false);
+  const openConcierge = () => setConciergeOpen(true);
   return (
     <BrowseContext value={true}>
       <div className="encore-theme encore-app min-h-dvh bg-background text-foreground">
@@ -81,7 +83,7 @@ export function VisitorChrome({ children }: { children: ReactNode }) {
           <DesktopBrowseBar
             signedIn={false}
             onMenu={() => setMoreOpen(true)}
-            onConcierge={() => signIn("/app")}
+            onConcierge={openConcierge}
             extra={
               <select
                 aria-label="Language / Idioma"
@@ -127,8 +129,34 @@ export function VisitorChrome({ children }: { children: ReactNode }) {
               search: { returnTo: "/app/messages" },
             },
           ]}
-          onConcierge={() => signIn("/app")}
+          onConcierge={openConcierge}
         />
+        <Sheet open={conciergeOpen} onOpenChange={setConciergeOpen}>
+          <SheetContent
+            side="bottom"
+            className="encore-theme encore-app rounded-t-[22px] pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
+          >
+            <SheetHeader>
+              <EncoreSparkle className="size-7" />
+              <SheetTitle className="font-serif text-3xl font-normal">{t("Concierge")}</SheetTitle>
+            </SheetHeader>
+            <p className="px-4 text-muted-foreground">
+              {t("Tell me the date, the neighborhood, and the feeling you want.")}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2 px-4">
+              {["Wedding", "Private dinner", "Jazz set"].map((occasion) => (
+                <Link
+                  key={occasion}
+                  to="/app/artists"
+                  onClick={() => setConciergeOpen(false)}
+                  className="rounded-full border border-border px-4 py-2 text-sm"
+                >
+                  {t(occasion)}
+                </Link>
+              ))}
+            </div>
+          </SheetContent>
+        </Sheet>
         <MobileMoreSheet open={moreOpen} onOpenChange={setMoreOpen}>
           <label className="flex min-h-12 items-center justify-between gap-3 px-3 text-base">
             Language / Idioma
