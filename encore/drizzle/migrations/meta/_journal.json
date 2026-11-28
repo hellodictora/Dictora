@@ -456,6 +456,13 @@
       "when": 1794096531160,
       "tag": "0064_encore_sanction_actor_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1794096600000,
+      "tag": "0065_encore_published_catalog_only",
+      "breakpoints": true
     }
   ]
 }

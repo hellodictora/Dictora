@@ -15,11 +15,11 @@ CREATE POLICY roles_read ON public.user_roles FOR SELECT TO authenticated USING(
 CREATE TABLE public.artists (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid UNIQUE, catalog_id text UNIQUE, slug text UNIQUE NOT NULL, stage_name text NOT NULL, category text NOT NULL, neighborhood text NOT NULL DEFAULT '', bio text NOT NULL DEFAULT '', headline text NOT NULL DEFAULT '', verified boolean NOT NULL DEFAULT false, tier public.artist_tier NOT NULL DEFAULT 'Essential', rating numeric(3,2) NOT NULL DEFAULT 0 CHECK(rating BETWEEN 0 AND 5), media jsonb NOT NULL DEFAULT '[]', created_at timestamptz NOT NULL DEFAULT now());
 GRANT SELECT ON public.artists TO anon,authenticated; GRANT ALL ON public.artists TO service_role;
 ALTER TABLE public.artists ENABLE ROW LEVEL SECURITY;
-CREATE POLICY artists_catalog ON public.artists FOR SELECT TO anon,authenticated USING(true);
+CREATE POLICY artists_catalog ON public.artists FOR SELECT TO authenticated USING(user_id=auth.uid() OR public.has_role(auth.uid(),'ops'));
 CREATE TABLE public.packages (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), artist_id uuid NOT NULL REFERENCES public.artists(id), name text NOT NULL, duration numeric NOT NULL CHECK(duration>0), price numeric(12,2) NOT NULL CHECK(price>=0), price_unit text NOT NULL DEFAULT 'event' CHECK(price_unit IN ('event','guest')), inclusions jsonb NOT NULL DEFAULT '[]', add_ons jsonb NOT NULL DEFAULT '[]', UNIQUE(artist_id,name));
 GRANT SELECT ON public.packages TO anon,authenticated; GRANT ALL ON public.packages TO service_role;
 ALTER TABLE public.packages ENABLE ROW LEVEL SECURITY;
-CREATE POLICY packages_catalog ON public.packages FOR SELECT TO anon,authenticated USING(true);
+CREATE POLICY packages_catalog ON public.packages FOR SELECT TO authenticated USING(EXISTS(SELECT 1 FROM public.artists a WHERE a.id=artist_id AND (a.user_id=auth.uid() OR public.has_role(auth.uid(),'ops'))));
 CREATE TABLE public.availability (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), artist_id uuid NOT NULL REFERENCES public.artists(id), starts_at timestamptz NOT NULL, ends_at timestamptz NOT NULL, state text NOT NULL DEFAULT 'available' CHECK(state IN ('available','blocked','booked')), CHECK(ends_at>starts_at));
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.availability TO authenticated; GRANT ALL ON public.availability TO service_role;
 ALTER TABLE public.availability ENABLE ROW LEVEL SECURITY;
