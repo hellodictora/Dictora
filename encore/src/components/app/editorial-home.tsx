@@ -22,7 +22,7 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
       title: "Second-line ready",
       caption: "Brass, rhythm, and a little New Orleans magic",
       category: "music",
-      image: mediaSource(catalog.find((a) => a.slug === "brass")?.media || []),
+      image: mediaSource(catalog.find((a) => a.category === "music")?.media || []),
     },
     {
       slug: "late-night-djs",
@@ -121,7 +121,7 @@ export function EditorialHome({ catalog, name }: { catalog: CatalogArtist[]; nam
         </div>
         <ArtistGrid
           carousel
-          artists={catalog.filter((a) => ["marlo", "tasha", "velvet", "brass"].includes(a.slug))}
+          artists={catalog.filter((a) => a.featured).slice(0, 8)}
         />
       </section>
       <JournalModule />

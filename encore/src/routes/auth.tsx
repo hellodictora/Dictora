@@ -11,7 +11,7 @@ import { appHead } from "@/lib/app/schemas";
 import { LegalFooter } from "@/components/app/legal-footer";
 import { Music, CalendarDays, Mail, ArrowLeft } from "lucide-react";
 import { safeReturnTo } from "@/lib/app/phase-three";
-import { supabasePublicConfigured } from "@/lib/app/sample-catalog";
+import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 import {
   readReturnDestination,
   clearReturnDestination,

@@ -3,9 +3,18 @@ export const categories: Record<string, string> = {
   music: "Live music",
   dj: "DJs",
   show: "Performers",
+  host: "Hosts & MCs",
+  photo: "Photo & video",
   bar: "Mixologists",
   food: "Private chefs",
+  planner: "Party planners",
   cabaret: "Cabaret & burlesque",
+  magic: "Magicians",
+  flowers: "Flower shops",
+  valet: "Valet & transport",
+  local: "Local businesses",
+  weddings: "Weddings",
+  agents: "Agents & managers",
 };
 const money = z.number().min(0).max(1000000);
 const text = z.string().trim().min(1).max(4000);

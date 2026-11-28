@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { supabasePublicConfigured } from "@/lib/app/sample-catalog";
+import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 export const Route = createFileRoute("/_authenticated")({
   staticData: { sitemap: "exclude-subtree" },
   ssr: false,
