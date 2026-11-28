@@ -73,7 +73,7 @@ export function filterDirectory<T extends DirectoryArtist>(
     .filter((artist) => {
       const quote = quotedPrice(artist, guests);
       const slots = availability.filter((slot) => slot.artist_id === artist.id);
-      const availabilityKnown = Boolean(search.date) && slots.length > 0;
+      const checkAvailability = search.available && Boolean(search.date);
       return (
         (search.category === "all" || artist.category === search.category) &&
         (search.tier === "all" || artist.tier === search.tier) &&
@@ -88,7 +88,7 @@ export function filterDirectory<T extends DirectoryArtist>(
         (!search.where ||
           search.where.toLowerCase() === "new orleans" ||
           artist.neighborhood.toLowerCase().includes(search.where.toLowerCase())) &&
-        (!search.available || (availabilityKnown && availableOnDate(slots, search.date)))
+        (!checkAvailability || (slots.length > 0 && availableOnDate(slots, search.date)))
       );
     })
     .sort((a, b) =>

@@ -135,7 +135,7 @@ function Artists() {
               aria-label={t("Grid view")}
               aria-pressed={search.view === "grid"}
               className="h-8 w-8 sm:h-9 sm:w-9"
-              onClick={() => update({ view: "grid", page })}
+              onClick={() => update({ view: "grid", page: search.page })}
             >
               <LayoutGrid />
             </Button>
@@ -146,7 +146,7 @@ function Artists() {
               aria-label={t("Map view")}
               aria-pressed={search.view === "map"}
               className="h-8 w-8 sm:h-9 sm:w-9"
-              onClick={() => update({ view: "map", page })}
+              onClick={() => update({ view: "map", page: search.page })}
             >
               <Map />
             </Button>
@@ -207,7 +207,7 @@ function Artists() {
                 value={draft}
                 onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
                 locale={locale}
-                withDate={false}
+                withDate
               />
             </div>
           </div>
