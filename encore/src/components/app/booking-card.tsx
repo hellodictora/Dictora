@@ -12,20 +12,45 @@ import { useAppRole } from "./shell";
 import { usePublicBrowse } from "./browse-context";
 import { SignInAction } from "./sign-in-action";
 import { useLocale } from "@/lib/app/locale";
-export function BookingCard({ artist }: { artist: CatalogArtist }) {
+export function BookingCard({
+  artist,
+  ask = true,
+  date = "",
+}: {
+  artist: CatalogArtist;
+  ask?: boolean;
+  date?: string;
+}) {
   const { t } = useLocale();
   const { data } = useSuspenseQuery(browseQuery());
   const rate = artist.packages.length ? Math.min(...artist.packages.map((p) => p.price)) : 0;
   return usePublicBrowse() ? (
-    <aside className="self-start rounded-md border border-border p-5 lg:sticky lg:top-6">
-      <h2 className="font-serif text-2xl">{t("Make it an Encore.")}</h2>
-      <div className="my-5">
+    <aside
+      id="book"
+      className="flex scroll-mt-28 flex-col self-start rounded-md border border-border p-5"
+    >
+      <h2 className="order-2 font-serif text-2xl max-lg:sr-only lg:order-1">
+        {t(ask ? "Ask about availability" : "Make it an Encore.")}
+      </h2>
+      <p className="order-3 mt-2 text-sm text-muted-foreground lg:order-2">
+        {t(
+          ask
+            ? "The date still needs confirmation. A request is not a reservation."
+            : "Request first. Review the artist’s quote before accepting.",
+        )}
+      </p>
+      <div className="order-1 lg:order-3 lg:mt-5">
+        <SignInAction
+          block
+          label={ask ? "Ask about availability" : "Sign in to request a booking"}
+        />
+      </div>
+      <div className="order-4 mt-5">
         <Estimate rate={rate} policy={data.policy} />
       </div>
-      <SignInAction label={t("Sign in to request a booking")} />
     </aside>
   ) : (
-    <PrivateBookingCard artist={artist} />
+    <PrivateBookingCard artist={artist} ask={ask} date={date} />
   );
 }
 function Estimate({
@@ -59,7 +84,15 @@ function Estimate({
     </dl>
   );
 }
-function PrivateBookingCard({ artist }: { artist: CatalogArtist }) {
+function PrivateBookingCard({
+  artist,
+  ask,
+  date,
+}: {
+  artist: CatalogArtist;
+  ask: boolean;
+  date: string;
+}) {
   const { t } = useLocale();
   const { data: browse } = useSuspenseQuery(browseQuery());
   const [id, setId] = useState(artist.packages[0]?.id || "");
@@ -84,19 +117,38 @@ function PrivateBookingCard({ artist }: { artist: CatalogArtist }) {
   const rate = selected
     ? packageEstimate(
         selected.price,
-        selected.price_unit,
+        selected.price_unit ?? "",
         guests,
         addOns.filter((v) => extras.includes(v.name)).map((v) => v.price),
       )
     : 0;
+  const label = ask ? "Ask about availability" : "Request to book";
   return (
-    <aside className="self-start rounded-md border border-border p-5 lg:sticky lg:top-6">
-      <h2 className="font-serif text-2xl">{t("Make it an Encore.")}</h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {t("Request first. Review the artist’s quote before accepting.")}
+    <aside
+      id="book"
+      className="flex scroll-mt-28 flex-col self-start rounded-md border border-border p-5"
+    >
+      <h2 className="order-2 font-serif text-2xl max-lg:sr-only lg:order-1">
+        {t(ask ? "Ask about availability" : "Make it an Encore.")}
+      </h2>
+      <p className="order-3 mt-2 text-sm text-muted-foreground lg:order-2">
+        {t(
+          ask
+            ? "The date still needs confirmation. A request is not a reservation."
+            : "Request first. Review the artist’s quote before accepting.",
+        )}
       </p>
+      <Button
+        className="order-1 h-12 w-full lg:order-3 lg:mt-5"
+        form="artist-booking"
+        disabled={!selected || role !== "client" || mutation.isPending}
+        type="submit"
+      >
+        {t(mutation.isPending ? "Sending request…" : label)}
+      </Button>
       <form
-        className="mt-5 space-y-4"
+        id="artist-booking"
+        className="order-4 mt-5 space-y-4"
         onSubmit={async (e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
@@ -139,7 +191,13 @@ function PrivateBookingCard({ artist }: { artist: CatalogArtist }) {
         <div className="grid grid-cols-2 gap-3">
           <label className="text-sm">
             {t("Date")}
-            <Input name="date" aria-label="Event date" type="date" required />
+            <Input
+              name="date"
+              aria-label="Event date"
+              type="date"
+              required
+              defaultValue={date || undefined}
+            />
           </label>
           <label className="text-sm">
             {t("Time")}
@@ -213,13 +271,6 @@ function PrivateBookingCard({ artist }: { artist: CatalogArtist }) {
         <p className="text-xs text-muted-foreground">
           {t("Same price for every client. VIP changes perks only. No payment is taken.")}
         </p>
-        <Button
-          className="h-12 w-full"
-          disabled={!selected || role !== "client" || mutation.isPending}
-          type="submit"
-        >
-          {t(mutation.isPending ? "Sending request…" : "Request to book")}
-        </Button>
         {role !== "client" && (
           <p className="text-xs text-muted-foreground">
             {t("Booking requests are available in the client view.")}

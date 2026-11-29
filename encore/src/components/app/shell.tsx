@@ -170,11 +170,7 @@ function LocalizedAppShell() {
               {logoutError}
             </p>
           )}
-          <main
-            key={pathname}
-            id="app-content"
-            className="mx-auto max-w-7xl px-5 pb-32 pt-3 lg:pb-16 lg:pt-6"
-          >
+          <main id="app-content" className="mx-auto max-w-7xl px-5 pb-32 pt-3 lg:pb-16 lg:pt-6">
             {account.legalPending && pathname !== "/app/account" ? (
               <LegalConsent
                 key={account.legalVersions.map((v) => v.version).join(":")}

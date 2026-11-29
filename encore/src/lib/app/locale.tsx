@@ -56,6 +56,16 @@ const spanish: Record<string, string> = {
   "Add-ons": "Extras",
   Notes: "Notas",
   "Request to book": "Solicitar reserva",
+  "Ask about availability": "Preguntar por disponibilidad",
+  "The date still needs confirmation. A request is not a reservation.":
+    "La fecha aún necesita confirmación. Una solicitud no es una reserva.",
+  Includes: "Incluye",
+  "Performance samples": "Muestras",
+  "Recent work": "Trabajo reciente",
+  "Service details": "Detalles del servicio",
+  Portfolio: "Portafolio",
+  Packages: "Paquetes",
+  About: "Acerca de",
   "Sending request…": "Enviando solicitud…",
   "Same price for every client. VIP changes perks only. No payment is taken.":
     "El mismo precio para cada cliente. VIP solo cambia los beneficios. No se cobra ningún pago.",

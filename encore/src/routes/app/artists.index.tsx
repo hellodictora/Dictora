@@ -1,7 +1,7 @@
 import { useLocale, translate } from "@/lib/app/locale";
 import { createFileRoute, ClientOnly, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useCallback, useId, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Map, LayoutGrid, SlidersHorizontal, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { appHead } from "@/lib/app/schemas";
@@ -18,6 +18,8 @@ import {
   filterDirectory,
   guestCount,
   ratingIsOpen,
+  rememberRoster,
+  rememberedRosterScroll,
   type DirectorySearch,
 } from "@/lib/app/artist-directory";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -73,6 +75,47 @@ function Artists() {
     if (apply) update({ ...draft, q: search.q, view: search.view, sort: search.sort, page: 1 });
     setMobileFilters(false);
   };
+  const rosterKey = [
+    search.q,
+    search.where,
+    search.date,
+    search.guests,
+    search.category,
+    search.tier,
+    search.rating,
+    search.min,
+    search.max,
+    search.verified,
+    search.founding,
+    search.available,
+    search.sort,
+    search.view,
+    search.page,
+  ].join("|");
+  useLayoutEffect(() => {
+    const href = window.location.pathname + window.location.search;
+    const y = rememberedRosterScroll(href) ?? 0;
+    window.scrollTo(0, y);
+    rememberRoster(href, y);
+  }, [rosterKey]);
+  useEffect(() => {
+    const href = window.location.pathname + window.location.search;
+    const y = rememberedRosterScroll(href);
+    const frame =
+      y == null
+        ? 0
+        : requestAnimationFrame(() => {
+            window.scrollTo(0, y);
+          });
+    const onScroll = () => {
+      rememberRoster(window.location.pathname + window.location.search, window.scrollY);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [rosterKey]);
   return (
     <>
       <p className="text-sm text-muted-foreground">{t("THE ENCORE ROSTER")}</p>

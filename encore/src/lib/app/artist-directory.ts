@@ -34,6 +34,47 @@ export function ratingIsOpen(search: Pick<DirectorySearch, "rating">) {
   return search.rating === 0;
 }
 
+const ROSTER_HREF = "encore-roster-href";
+const ROSTER_SCROLL = "encore-roster-scroll";
+
+/** Remember the exact directory URL and scroll position for the trip back from a profile. */
+export function rememberRoster(href: string, y: number) {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(ROSTER_HREF, href);
+    sessionStorage.setItem(ROSTER_SCROLL, JSON.stringify({ href, y }));
+  } catch {
+    /* Storage can be unavailable in private browsing. */
+  }
+}
+
+export function rememberedRoster() {
+  if (typeof window === "undefined") return "";
+  try {
+    return sessionStorage.getItem(ROSTER_HREF) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function rememberedRosterScroll(href: string) {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(ROSTER_SCROLL);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as { href?: string; y?: number };
+    if (saved.href !== href || typeof saved.y !== "number") return null;
+    return saved.y;
+  } catch {
+    return null;
+  }
+}
+
+export function rosterDate(href = rememberedRoster()) {
+  const query = href.split("?")[1] || "";
+  return new URLSearchParams(query).get("date") || "";
+}
+
 type Package = { price: number; price_unit?: string | null };
 type Slot = { artist_id: string; starts_at: string; ends_at: string; state: string };
 export type DirectoryArtist = {

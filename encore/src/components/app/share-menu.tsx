@@ -5,7 +5,15 @@ import { growthLink, shareDestination, type ShareChannel } from "@/lib/app/growt
 import { encoreMobile } from "@/lib/mobile-config";
 import { shareEncore } from "@/lib/mobile";
 import { useLocale } from "@/lib/app/locale";
-export function ShareMenu({ title, path }: { title: string; path: string }) {
+export function ShareMenu({
+  title,
+  path,
+  compact = false,
+}: {
+  title: string;
+  path: string;
+  compact?: boolean;
+}) {
   const { locale } = useLocale();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState("");
@@ -21,9 +29,18 @@ export function ShareMenu({ title, path }: { title: string; path: string }) {
   }
   return (
     <div>
-      <Button variant="outline" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <Button
+        variant="outline"
+        size={compact ? "icon" : "default"}
+        className={compact ? "size-11 lg:h-9 lg:w-auto lg:px-4" : undefined}
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-label={locale === "es" ? "Compartir" : "Share"}
+      >
         <Share2 />
-        {locale === "es" ? "Compartir" : "Share"}
+        <span className={compact ? "max-lg:sr-only" : undefined}>
+          {locale === "es" ? "Compartir" : "Share"}
+        </span>
       </Button>
       {open && (
         <div className="mt-3 flex max-w-md flex-wrap gap-2">

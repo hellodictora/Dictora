@@ -16,6 +16,8 @@ export type CatalogArtist = Omit<Awaited<ReturnType<typeof getCatalog>>[number],
   featured?: boolean;
   foundingSlot?: number | null;
   serviceLine?: string;
+  samples?: { title: string; note: string }[];
+  serviceDetails?: string[];
 };
 export function ArtistGrid({
   artists,

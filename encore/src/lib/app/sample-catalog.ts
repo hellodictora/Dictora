@@ -68,10 +68,6 @@ function slot(artistId: string, id: string) {
   };
 }
 
-function photo(src: string) {
-  return [{ src, alt: "Sample listing photo" }];
-}
-
 function pkg(
   id: string,
   name: string,
@@ -117,6 +113,27 @@ export function sampleBrowse() {
       ?.split("·")
       .map((part) => part.trim())
       .find(Boolean);
+    const source = act as typeof act & {
+      sets?: [string, string][];
+      included?: string[];
+      still?: string;
+    };
+    const samples = (source.sets || []).flatMap((set) =>
+      Array.isArray(set) && typeof set[0] === "string"
+        ? [{ title: set[0], note: typeof set[1] === "string" ? set[1] : "" }]
+        : [],
+    );
+    const serviceDetails = (source.included || []).filter(
+      (item) => typeof item === "string" && item.trim(),
+    );
+    const hero = act.photo.startsWith("/") ? act.photo : `/encore/${act.photo}`;
+    const still = source.still
+      ? source.still.startsWith("/")
+        ? source.still
+        : `/encore/${source.still}`
+      : "";
+    const media = [{ src: hero, alt: act.name }];
+    if (still && still !== hero) media.push({ src: still, alt: samples[0]?.title || act.name });
     return {
       id,
       slug: act.id,
@@ -129,7 +146,9 @@ export function sampleBrowse() {
       verified: Boolean(act.elite) || act.rating >= 4.9,
       tier: act.elite ? "featured" : "standard",
       rating: act.rating,
-      media: photo(act.photo.startsWith("/") ? act.photo : `/encore/${act.photo}`),
+      media,
+      samples,
+      serviceDetails,
       response_minutes: responseMinutes(act.responds),
       packages: act.pkgs.slice(0, 4).map((item, index) =>
         pkg(

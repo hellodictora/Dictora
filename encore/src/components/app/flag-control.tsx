@@ -8,13 +8,15 @@ import { SignInAction } from "./sign-in-action";
 export function FlagControl({
   kind,
   targetId,
+  compact = false,
 }: {
   kind: "review" | "media" | "message";
   targetId: string;
+  compact?: boolean;
 }) {
   const publicView = usePublicBrowse();
   return publicView ? (
-    <SignInAction label="Sign in to report content" />
+    <SignInAction label="Sign in to report content" icon={compact ? <Flag /> : undefined} />
   ) : (
     <PrivateFlag kind={kind} targetId={targetId} />
   );
