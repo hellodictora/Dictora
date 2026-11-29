@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { currentAgreement } from "@/lib/app/agreement-review";
 import { bookingSummary, type BookingViewer, type SavedInquiry } from "@/lib/app/availability-inquiry";
+import { paymentAmounts } from "@/lib/app/booking-payment";
 import { useLocale } from "@/lib/app/locale";
 import { AgreementReview } from "./agreement-review";
 import { PersonFace } from "./person-face";
@@ -21,6 +23,8 @@ export function BookingSummary({
 }) {
   const { t } = useLocale();
   const summary = bookingSummary(inquiry, viewer);
+  const payment = currentAgreement(inquiry.agreements)?.payment ?? null;
+  const amounts = payment ? paymentAmounts(payment) : null;
   if (!summary) return null;
   return (
     <section aria-label={t("Booking")} data-booking-summary={inquiry.inquiryKey} className="grid min-w-0 gap-2">
@@ -68,7 +72,32 @@ export function BookingSummary({
         <AgreementReview inquiry={inquiry} viewer={viewer} onUpdated={onUpdated} />
         <details>
           <summary className="cursor-pointer py-3 text-sm font-medium">{t("Payment history")}</summary>
-          <p className="pb-4 text-sm text-muted-foreground">{t("No payments yet.")}</p>
+          <div className="grid gap-2 pb-4 text-sm">
+            {amounts ? (
+              <>
+                <p>
+                  {t("Deposit")} {amounts.deposit}
+                </p>
+                <p>
+                  {t("Currency")} {amounts.currency}
+                </p>
+                <p>
+                  {t("Balance due")} {amounts.balance}
+                </p>
+                <p>
+                  {t("Due date")} {amounts.dueDate}
+                </p>
+                {amounts.zero ? <p>{t("No deposit is due.")}</p> : null}
+              </>
+            ) : (
+              <p className="text-muted-foreground">
+                {t("The accepted terms do not include a deposit, balance, or due date.")}
+              </p>
+            )}
+            <p className="text-muted-foreground">
+              {t("Payments activate when Stripe is connected. These test transactions are not a charge.")}
+            </p>
+          </div>
         </details>
         <details>
           <summary className="cursor-pointer py-3 text-sm font-medium">{t("Conversation")}</summary>

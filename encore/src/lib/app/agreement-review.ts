@@ -11,6 +11,13 @@ export const agreementTerms = [
 
 export type AgreementTerm = (typeof agreementTerms)[number];
 
+export type AcceptedPaymentTerms = {
+  depositCents: number;
+  currency: "USD";
+  balanceCents: number;
+  dueDate: string;
+};
+
 export type AgreementChange = {
   field: "End time" | "Price";
   from: string;
@@ -42,6 +49,8 @@ export type AgreementVersion = {
   deposit: string | null;
   balance: string | null;
   cancellation: string | null;
+  /** Deposit, balance, and due date when the accepted terms include them. */
+  payment: AcceptedPaymentTerms | null;
   changes: AgreementChange[];
   signatures: AgreementSignature[];
   /** True when this text is not an approved contract template. */
@@ -103,6 +112,7 @@ export function agreementFromAcceptedQuote(input: {
     deposit: null,
     balance: null,
     cancellation: null,
+    payment: null,
     changes: [],
     signatures: [],
     sample: true,
@@ -310,12 +320,26 @@ export function readAgreements(value: unknown): AgreementVersion[] {
         balance: typeof version.balance === "string" && version.balance.trim() ? version.balance : null,
         cancellation:
           typeof version.cancellation === "string" && version.cancellation.trim() ? version.cancellation : null,
+        payment: readPayment(version.payment),
         changes: readChanges(version.changes),
         signatures: readSignatures(version.signatures),
         sample: version.sample !== false,
       },
     ];
   });
+}
+
+function readPayment(value: unknown): AcceptedPaymentTerms | null {
+  if (!value || typeof value !== "object") return null;
+  const payment = value as Record<string, unknown>;
+  const depositCents = payment["depositCents"];
+  const balanceCents = payment["balanceCents"];
+  const dueDate = payment["dueDate"];
+  const currency = payment["currency"];
+  if (typeof depositCents !== "number" || !Number.isInteger(depositCents) || depositCents < 0) return null;
+  if (typeof balanceCents !== "number" || !Number.isInteger(balanceCents) || balanceCents < 0) return null;
+  if (currency !== "USD" || typeof dueDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return null;
+  return { depositCents, currency: "USD", balanceCents, dueDate };
 }
 
 function readChanges(value: unknown): AgreementChange[] {

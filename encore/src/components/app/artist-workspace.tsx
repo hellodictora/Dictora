@@ -30,6 +30,7 @@ import type { MarketData } from "@/lib/app/marketplace.queries";
 import { useLocale } from "@/lib/app/locale";
 import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 import { ConfirmationFixtures, useConfirmationFixtures } from "./confirmation-fixtures";
+import { PaymentFixtures, usePaymentFixtures } from "./payment-fixtures";
 import { ArtistCalendar } from "./booking-summary";
 import { mediaSource } from "./artist-grid";
 import { PersonFace } from "./person-face";
@@ -76,12 +77,16 @@ function SampleArtistNeedsReply() {
   const artist = accounts.find((item) => item.slug === slug) || null;
   const inquiries = artist ? artistQueue(readInquiryRequests(), artist.id) : [];
   const fixtures = useConfirmationFixtures();
+  const payments = usePaymentFixtures();
   void tick;
   return (
     <>
       <p className="text-xs uppercase text-muted-foreground">{t("Sample roster.")}</p>
-      <h1 className="mt-2 font-serif text-4xl">{t(fixtures ? "Calendar" : "Needs reply")}</h1>
+      <h1 className="mt-2 font-serif text-4xl">
+        {t(fixtures ? "Calendar" : payments ? "Payments" : "Needs reply")}
+      </h1>
       {fixtures ? <ConfirmationFixtures view="calendar" /> : null}
+      {payments ? <PaymentFixtures view="artist" /> : null}
       <p className={`mt-3 max-w-2xl text-sm text-muted-foreground ${selected ? "max-lg:hidden" : ""}`}>
         {t("Sample roster preview. No artist is contacted.")}
       </p>

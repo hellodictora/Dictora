@@ -29,6 +29,7 @@ import { GuestQuote, QuoteThreadLine } from "./inquiry-quote";
 import { mediaSource } from "./artist-grid";
 import { PersonFace } from "./person-face";
 import { ConfirmationFixtures, useConfirmationFixtures } from "./confirmation-fixtures";
+import { PaymentFixtures, usePaymentFixtures } from "./payment-fixtures";
 import { confirmBookingTime } from "@/lib/app/booking-confirmation.functions";
 import { sampleBrowse } from "@/lib/app/sample-catalog";
 import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
@@ -534,6 +535,7 @@ function GuestBookings() {
   const lock = useRef(false);
   const requests = readInquiryRequests();
   const fixtures = useConfirmationFixtures();
+  const payments = usePaymentFixtures();
   const [openedId, setOpenedId] = useState<string | null>(null);
   const now = new Date();
   void tick;
@@ -564,6 +566,7 @@ function GuestBookings() {
         {t("Sample roster preview. No artist is contacted.")}
       </p>
       {fixtures ? <ConfirmationFixtures view="guests" /> : null}
+      {payments ? <PaymentFixtures view="guest" /> : null}
       {openedId &&
       !requests.some((request) => request.messages.some((message) => message.quote?.id === openedId)) ? (
         <p role="status" className="mt-6 max-w-2xl text-sm">
