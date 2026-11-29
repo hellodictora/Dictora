@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { useRouter, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Brand } from "./brand";
 import { isNativeEncore, nativeHaptic } from "@/lib/mobile";
 import { mobileLinkPath, encoreMobile } from "@/lib/mobile-config";
 import { RefreshCw, Download, WifiOff } from "lucide-react";
@@ -102,15 +101,15 @@ export function MobileRuntime() {
   }
   if (offline)
     return (
-      <div
-        className="fixed inset-0 z-50 flex min-h-dvh flex-col items-center justify-center gap-5 bg-background px-6 text-center"
-        role="alert"
-      >
-        <Brand />
-        <WifiOff className="size-8" />
-        <h2 className="font-serif text-3xl">No connection</h2>
-        <p>Reconnect to open your bookings and messages.</p>
+      <div className="border-b border-border bg-background px-5 py-3 text-sm" role="status">
+        <p className="flex items-center gap-2">
+          <WifiOff className="size-4 shrink-0" />
+          No connection. An open booking stays on this phone.
+        </p>
         <Button
+          type="button"
+          variant="outline"
+          className="mt-3 h-11"
           onClick={() => {
             setOffline(!navigator.onLine);
             if (navigator.onLine) void refresh();

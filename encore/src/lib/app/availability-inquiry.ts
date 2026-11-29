@@ -18,6 +18,13 @@ import {
   type EventOperations,
   type OperationsPatch,
 } from "./event-details";
+import {
+  applyProgressCorrection,
+  applyProgressSave,
+  readProgress,
+  type ProgressEntry,
+  type ProgressStep,
+} from "./event-progress";
 import { supabasePublicConfigured } from "./supabase-configured";
 import { requestSchema } from "./marketplace";
 import { bookingStates, canTransition } from "./schemas";
@@ -315,6 +322,8 @@ export type SavedInquiry = {
   operations?: EventOperations;
   /** Agreement version whose time, price, and service are in force. */
   agreedAgreementId?: string | null;
+  /** Artist arrival, ready, and completion. Corrections stay in this list. */
+  progress?: ProgressEntry[];
 };
 
 export const sampleGuestName = "Guest";
@@ -857,6 +866,7 @@ export function mergeInquiryRequests(existing: SavedInquiry[], entry: SavedInqui
         ...(prior.agreements?.length ? { agreements: prior.agreements } : {}),
         ...(prior.operations ? { operations: prior.operations } : {}),
         ...(prior.agreedAgreementId ? { agreedAgreementId: prior.agreedAgreementId } : {}),
+        ...((entry.progress ?? prior.progress) ? { progress: entry.progress ?? prior.progress } : {}),
       }
     : entry;
   return [next, ...existing.filter((item) => item.inquiryKey !== entry.inquiryKey)];
@@ -909,6 +919,7 @@ export function readInquiryRequests(): SavedInquiry[] {
       const agreements = readAgreements(item.agreements);
       const operations = readOperations(item.operations);
       const agreedAgreementId = typeof item.agreedAgreementId === "string" ? item.agreedAgreementId : null;
+      const progress = readProgress(item.progress);
       return [
         {
           ...item,
@@ -922,6 +933,7 @@ export function readInquiryRequests(): SavedInquiry[] {
           ...(agreements.length ? { agreements } : {}),
           operations,
           ...(agreedAgreementId ? { agreedAgreementId } : {}),
+          ...(progress.length ? { progress } : {}),
         },
       ];
     });
@@ -1021,6 +1033,94 @@ export function acceptPendingRevision(inquiryKey: string) {
   );
   if (!writeRequests(JSON.stringify(next))) return { error: "This revision is not ready to confirm." };
   return { error: null };
+}
+
+function progressService(inquiry: SavedInquiry) {
+  return agreedAgreement(inquiry.agreements, inquiry.agreedAgreementId)?.service ?? inquiry.acceptedQuote?.service ?? "";
+}
+
+function progressClosed(saved: boolean, unsent: boolean, error: string | null) {
+  return {
+    saved,
+    unsent,
+    error,
+    entry: null,
+    notice: null,
+    settled: false as const,
+    payoutReleased: false as const,
+  };
+}
+
+/** Saves one progress step. A repeated attempt returns the entry the server already stored. */
+export function saveEventProgress(
+  inquiryKey: string,
+  attemptId: string,
+  step: ProgressStep,
+  at = new Date(),
+  online = typeof navigator === "undefined" ? true : navigator.onLine,
+) {
+  const existing = readInquiryRequests();
+  const inquiry = existing.find((item) => item.inquiryKey === inquiryKey);
+  if (!inquiry) return progressClosed(false, false, "This booking is not open.");
+  if (inquiry.status !== "confirmed" || inquiry.calendarSecured !== true) {
+    return progressClosed(false, false, "Event progress opens when the booking is confirmed.");
+  }
+  const applied = applyProgressSave(
+    inquiry.progress ?? [],
+    attemptId,
+    step,
+    at.toISOString(),
+    online,
+    progressService(inquiry),
+  );
+  if (!applied.saved) return progressClosed(false, applied.unsent, applied.error);
+  if (!applied.unchanged) {
+    const next = existing.map((item) =>
+      item.inquiryKey === inquiryKey ? { ...item, progress: applied.entries } : item,
+    );
+    if (!writeRequests(JSON.stringify(next))) return progressClosed(false, true, "This update is unsent.");
+  }
+  return {
+    saved: true as const,
+    unsent: false,
+    error: null,
+    entry: applied.entry,
+    notice: applied.notice,
+    settled: false as const,
+    payoutReleased: false as const,
+  };
+}
+
+/** The artist can correct the latest saved step. The earlier entry remains in the history. */
+export function correctEventProgress(
+  inquiryKey: string,
+  entryId: string,
+  at = new Date(),
+  online = typeof navigator === "undefined" ? true : navigator.onLine,
+) {
+  const existing = readInquiryRequests();
+  const inquiry = existing.find((item) => item.inquiryKey === inquiryKey);
+  if (!inquiry) return progressClosed(false, false, "This booking is not open.");
+  if (inquiry.status !== "confirmed" || inquiry.calendarSecured !== true) {
+    return progressClosed(false, false, "Event progress opens when the booking is confirmed.");
+  }
+  const applied = applyProgressCorrection(inquiry.progress ?? [], entryId, at.toISOString(), online);
+  if (!applied.saved) return progressClosed(false, applied.unsent, applied.error);
+  if (!applied.unchanged) {
+    const next = existing.map((item) =>
+      item.inquiryKey === inquiryKey ? { ...item, progress: applied.entries } : item,
+    );
+    if (!writeRequests(JSON.stringify(next))) return progressClosed(false, true, "This update is unsent.");
+  }
+  return {
+    saved: true as const,
+    unsent: false,
+    error: null,
+    entry: applied.entry,
+    notice: null,
+    settled: false as const,
+    payoutReleased: false as const,
+  };
 }
 
 function bookingNotice() {
