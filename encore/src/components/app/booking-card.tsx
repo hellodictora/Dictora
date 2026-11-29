@@ -136,6 +136,7 @@ export function BookingCard({ artist, ask = true }: { artist: CatalogArtist; ask
           guests: result.guests,
           status: "requested",
           preview: result.preview,
+          directoryPrice: offer?.price ?? null,
           messages: parsed.record.message
             ? [
                 {

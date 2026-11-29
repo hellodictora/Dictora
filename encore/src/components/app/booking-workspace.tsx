@@ -1,7 +1,7 @@
 import { useLocale } from "@/lib/app/locale";
 import { BookingPaymentSteps } from "./payment-placeholder";
 import { CalendarExport } from "./calendar-export";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { browseQuery } from "@/lib/app/public-queries";
 import { policyEstimate, bookingEstimate } from "@/lib/app/pricing";
@@ -13,11 +13,15 @@ import { useMarket, useMarketAction } from "./market-hooks";
 import { bookingStates } from "@/lib/app/schemas";
 import { isPastBooking, moneyLabel } from "@/lib/app/marketplace";
 import {
+  acceptInquiryQuote,
   bookingStatusLabel,
+  currentQuote,
   eventTimeLabel,
+  openedQuoteId,
   readInquiryRequests,
   replyToInquiry,
 } from "@/lib/app/availability-inquiry";
+import { GuestQuote, QuoteThreadLine } from "./inquiry-quote";
 import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 import { Empty } from "./states";
 import type { MarketData } from "@/lib/app/marketplace.queries";
@@ -401,8 +405,13 @@ function GuestBookings() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const lock = useRef(false);
   const requests = readInquiryRequests();
+  const [openedId, setOpenedId] = useState<string | null>(null);
+  const now = new Date();
   void tick;
-  function answer(inquiryKey: string) {
+  useEffect(() => {
+    setOpenedId(openedQuoteId());
+  }, [tick]);
+  function answer(inquiryKey: string, kind: "answer" | "request" = "answer") {
     if (lock.current) return;
     const body = (drafts[inquiryKey] || "").trim();
     if (!body) return;
@@ -411,7 +420,7 @@ function GuestBookings() {
       id: crypto.randomUUID(),
       at: new Date().toISOString(),
       from: "guest",
-      kind: "answer",
+      kind,
       body,
     });
     setDrafts((current) => ({ ...current, [inquiryKey]: "" }));
@@ -425,38 +434,92 @@ function GuestBookings() {
       <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
         {t("Sample roster preview. No artist is contacted.")}
       </p>
+      {openedId &&
+      !requests.some((request) => request.messages.some((message) => message.quote?.id === openedId)) ? (
+        <p role="status" className="mt-6 max-w-2xl text-sm">
+          {t("This quote is not on this device. In this preview, the quote stays on the device where the request was saved.")}
+        </p>
+      ) : null}
       {requests.length ? (
         <div className="mt-8 divide-y divide-border border-y border-border">
           {requests.map((request) => {
             const last = request.messages.at(-1);
             const waiting = last?.from === "artist" && last.kind === "question";
+            const quote = currentQuote(request);
             return (
-              <article key={request.inquiryKey} className="grid gap-3 py-5">
+              <article key={request.inquiryKey} className="grid min-w-0 gap-3 py-5">
                 <h2 className="break-words font-serif text-2xl">{request.artistName}</h2>
-                <p className="text-sm">
-                  {request.date} · {t(eventTimeLabel(request.time))}
-                </p>
-                <p className="break-words text-sm">{request.location}</p>
-                {request.guests != null ? (
-                  <p className="text-sm">
-                    {request.guests} {t("guests")}
-                  </p>
-                ) : null}
+                {quote ? (
+                  <GuestQuote
+                    inquiry={request}
+                    openedId={openedId}
+                    now={now}
+                    onAccept={(quoteId) => {
+                      const decision = acceptInquiryQuote(request.inquiryKey, quoteId);
+                      setTick((value) => value + 1);
+                      return decision.error;
+                    }}
+                  />
+                ) : (
+                  <>
+                    <p className="text-sm">
+                      {request.date} · {t(eventTimeLabel(request.time))}
+                    </p>
+                    <p className="break-words text-sm">{request.location}</p>
+                    {request.guests != null ? (
+                      <p className="text-sm">
+                        {request.guests} {t("guests")}
+                      </p>
+                    ) : null}
+                  </>
+                )}
                 <p className="text-sm font-medium">{t(bookingStatusLabel(request.status))}</p>
                 <p className="break-all text-xs text-muted-foreground">{request.inquiryKey}</p>
                 {request.preview ? (
                   <p className="text-xs text-muted-foreground">{t("Preview")}</p>
                 ) : null}
-                <div className="space-y-3">
-                  {request.messages.map((message) => (
-                    <p key={message.id} className="break-words text-sm">
-                      <span className="font-medium">
-                        {message.from === "guest" ? t("You") : request.artistName}
-                      </span>
-                      <span className="mt-1 block">{message.body}</span>
-                    </p>
-                  ))}
+                <div className="min-w-0 space-y-3">
+                  {request.messages.map((message) =>
+                    message.quote ? (
+                      <QuoteThreadLine key={message.id} inquiry={request} quote={message.quote} now={now} />
+                    ) : (
+                      <p key={message.id} className="break-words text-sm">
+                        <span className="font-medium">
+                          {message.from === "guest" ? t("You") : request.artistName}
+                        </span>
+                        <span className="mt-1 block">{message.body}</span>
+                      </p>
+                    ),
+                  )}
                 </div>
+                {quote ? (
+                  <form
+                    className="grid gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      answer(request.inquiryKey, "request");
+                    }}
+                  >
+                    <label className="text-sm">
+                      {t("Request a change")}
+                      <textarea
+                        aria-label={t("Request a change")}
+                        value={drafts[request.inquiryKey] || ""}
+                        maxLength={4000}
+                        onChange={(event) =>
+                          setDrafts((current) => ({
+                            ...current,
+                            [request.inquiryKey]: event.target.value,
+                          }))
+                        }
+                        className="mt-2 min-h-20 w-full rounded-md border border-input bg-background p-3"
+                      />
+                    </label>
+                    <Button type="submit" variant="outline" className="h-11 w-full sm:w-auto">
+                      {t("Request a change")}
+                    </Button>
+                  </form>
+                ) : null}
                 {waiting ? (
                   <form
                     className="grid gap-2"
@@ -485,7 +548,7 @@ function GuestBookings() {
                     </Button>
                   </form>
                 ) : (
-                  <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
+                  <Button asChild variant="outline" className="h-11 w-full scroll-mb-28 sm:w-auto">
                     <Link to="/app/artists/$slug" params={{ slug: request.artistSlug }}>
                       {t("View artist")}
                     </Link>

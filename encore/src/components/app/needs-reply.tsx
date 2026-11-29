@@ -3,11 +3,14 @@ import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/app/locale";
 import {
   artistNextStep,
+  currentQuote,
   eventTimeLabel,
   needsArtistReply,
   type InquiryMessage,
+  type QuoteVersion,
   type SavedInquiry,
 } from "@/lib/app/availability-inquiry";
+import { QuoteForm, QuoteThreadLine } from "./inquiry-quote";
 
 export function NeedsReply({
   inquiries,
@@ -15,6 +18,7 @@ export function NeedsReply({
   onSelect,
   onBack,
   onSend,
+  onQuote,
 }: {
   inquiries: SavedInquiry[];
   selectedId: string | null;
@@ -22,10 +26,11 @@ export function NeedsReply({
   onBack: () => void;
   onSend: (
     inquiryKey: string,
-    kind: "quote" | "question" | "unavailable",
+    kind: "question" | "unavailable",
     body: string,
     messageId: string,
   ) => void;
+  onQuote: (inquiryKey: string, quote: QuoteVersion, messageId: string) => void;
 }) {
   const { t } = useLocale();
   const selected = inquiries.find((item) => item.inquiryKey === selectedId) || null;
@@ -65,7 +70,7 @@ export function NeedsReply({
       </div>
       <div className={selected ? "" : "hidden lg:block"}>
         {selected ? (
-          <RequestDetail inquiry={selected} onBack={onBack} onSend={onSend} />
+          <RequestDetail inquiry={selected} onBack={onBack} onSend={onSend} onQuote={onQuote} />
         ) : (
           <p className="text-sm text-muted-foreground">{t("Choose a request.")}</p>
         )}
@@ -78,25 +83,29 @@ function RequestDetail({
   inquiry,
   onBack,
   onSend,
+  onQuote,
 }: {
   inquiry: SavedInquiry;
   onBack: () => void;
   onSend: (
     inquiryKey: string,
-    kind: "quote" | "question" | "unavailable",
+    kind: "question" | "unavailable",
     body: string,
     messageId: string,
   ) => void;
+  onQuote: (inquiryKey: string, quote: QuoteVersion, messageId: string) => void;
 }) {
   const { t } = useLocale();
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [quoting, setQuoting] = useState(false);
   const lock = useRef(false);
   const actions = useRef<HTMLDivElement>(null);
+  const quoted = currentQuote(inquiry);
   useEffect(() => {
-    actions.current?.scrollIntoView({ block: "end" });
-  }, []);
-  function send(kind: "quote" | "question" | "unavailable") {
+    if (!quoting) actions.current?.scrollIntoView({ block: "end" });
+  }, [quoting]);
+  function send(kind: "question" | "unavailable") {
     if (lock.current) return;
     const body = note.trim();
     if (!body) {
@@ -129,37 +138,56 @@ function RequestDetail({
       <p className="mt-1 break-all text-xs text-muted-foreground">{inquiry.inquiryKey}</p>
       <div aria-label={t("Conversation")} className="mt-6 space-y-4 border-t border-border pt-4">
         {inquiry.messages.length ? (
-          inquiry.messages.map((message) => <ThreadLine key={message.id} inquiry={inquiry} message={message} />)
+          inquiry.messages.map((message) =>
+            message.quote ? (
+              <QuoteThreadLine key={message.id} inquiry={inquiry} quote={message.quote} now={new Date()} />
+            ) : (
+              <ThreadLine key={message.id} inquiry={inquiry} message={message} />
+            ),
+          )
         ) : (
           <p className="text-sm text-muted-foreground">{t("No message with the request.")}</p>
         )}
       </div>
-      <label className="mt-6 block text-sm">
-        {t("Note")}
-        <textarea
-          aria-label={t("Note")}
-          value={note}
-          maxLength={4000}
-          onChange={(event) => setNote(event.target.value)}
-          className="mt-2 min-h-24 w-full rounded-md border border-input bg-background p-3"
+      {quoting ? (
+        <QuoteForm
+          inquiry={inquiry}
+          onCancel={() => setQuoting(false)}
+          onSubmit={(quote) => {
+            onQuote(inquiry.inquiryKey, quote, quote.id);
+            setQuoting(false);
+          }}
         />
-      </label>
-      {error ? (
-        <p role="alert" className="mt-2 text-sm text-destructive">
-          {t(error)}
-        </p>
-      ) : null}
-      <div ref={actions} className="mt-4 grid scroll-mb-28 gap-2 sm:grid-cols-3">
-        <Button type="button" className="h-11" onClick={() => send("quote")}>
-          {t("Send quote")}
-        </Button>
-        <Button type="button" variant="outline" className="h-11" onClick={() => send("question")}>
-          {t("Ask a question")}
-        </Button>
-        <Button type="button" variant="outline" className="h-11" onClick={() => send("unavailable")}>
-          {t("Unavailable")}
-        </Button>
-      </div>
+      ) : (
+        <>
+          <label className="mt-6 block text-sm">
+            {t("Note")}
+            <textarea
+              aria-label={t("Note")}
+              value={note}
+              maxLength={4000}
+              onChange={(event) => setNote(event.target.value)}
+              className="mt-2 min-h-24 w-full rounded-md border border-input bg-background p-3"
+            />
+          </label>
+          {error ? (
+            <p role="alert" className="mt-2 text-sm text-destructive">
+              {t(error)}
+            </p>
+          ) : null}
+          <div ref={actions} className="mt-4 grid scroll-mb-28 gap-2 sm:grid-cols-3">
+            <Button type="button" className="h-11" onClick={() => setQuoting(true)}>
+              {t(quoted ? "Revise quote" : "Send quote")}
+            </Button>
+            <Button type="button" variant="outline" className="h-11" onClick={() => send("question")}>
+              {t("Ask a question")}
+            </Button>
+            <Button type="button" variant="outline" className="h-11" onClick={() => send("unavailable")}>
+              {t("Unavailable")}
+            </Button>
+          </div>
+        </>
+      )}
     </article>
   );
 }

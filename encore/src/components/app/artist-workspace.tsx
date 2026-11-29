@@ -22,6 +22,7 @@ import { sampleBrowse } from "@/lib/app/sample-catalog";
 import {
   artistQueue,
   readInquiryRequests,
+  quoteNotes,
   replyToInquiry,
   type SavedInquiry,
 } from "@/lib/app/availability-inquiry";
@@ -124,7 +125,22 @@ function SampleArtistNeedsReply() {
                     kind,
                     body,
                   },
-                  kind === "quote" ? "quoted" : kind === "unavailable" ? "unavailable" : undefined,
+                  kind === "unavailable" ? "unavailable" : undefined,
+                );
+                setTick((value) => value + 1);
+              }}
+              onQuote={(inquiryKey, quote, messageId) => {
+                replyToInquiry(
+                  inquiryKey,
+                  {
+                    id: messageId,
+                    at: new Date().toISOString(),
+                    from: "artist",
+                    kind: "quote",
+                    body: quoteNotes(quote),
+                    quote,
+                  },
+                  "quoted",
                 );
                 setTick((value) => value + 1);
               }}
@@ -1016,21 +1032,7 @@ function ConnectedNeedsReply() {
         requestAnimationFrame(() => window.scrollTo(0, scroll.current));
       }}
       onSend={(inquiryKey, kind, body, messageId) => {
-        const booking = market.bookings.find((item) => item.id === inquiryKey);
         const thread = market.threads.find((item) => item.booking_id === inquiryKey);
-        if (kind === "quote" && booking) {
-          action.mutate({
-            action: "quote",
-            payload: {
-              bookingId: inquiryKey,
-              artistRate: booking.artist_rate,
-              encoreFee: booking.encore_fee,
-              tax: booking.tax,
-              travel: booking.travel,
-              notes: body,
-            },
-          });
-        }
         if (thread) {
           void send({ data: { threadId: thread.id, body, token: messageId } });
         }
@@ -1039,6 +1041,27 @@ function ConnectedNeedsReply() {
             action: "change",
             payload: { bookingId: inquiryKey, kind: "cancel", reason: body },
           });
+        }
+      }}
+      onQuote={(inquiryKey, quote, messageId) => {
+        const booking = market.bookings.find((item) => item.id === inquiryKey);
+        const thread = market.threads.find((item) => item.booking_id === inquiryKey);
+        const body = quoteNotes(quote);
+        if (booking) {
+          action.mutate({
+            action: "quote",
+            payload: {
+              bookingId: inquiryKey,
+              artistRate: quote.price,
+              encoreFee: booking.encore_fee,
+              tax: booking.tax,
+              travel: quote.travel?.amount ?? booking.travel,
+              notes: body,
+            },
+          });
+        }
+        if (thread) {
+          void send({ data: { threadId: thread.id, body, token: messageId } });
         }
       }}
     />

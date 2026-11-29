@@ -12,9 +12,18 @@ import {
   artistNextStep,
   artistQueue,
   bookingStatusLabel,
+  composeQuote,
+  currentQuote,
+  decideQuoteAcceptance,
+  draftFromQuote,
   eventTimeLabel,
   mergeInquiryRequests,
   needsArtistReply,
+  openedQuoteNotice,
+  quoteActionCopy,
+  quoteState,
+  quoteTotal,
+  unknownTerms,
   validateInquiry,
   type SavedInquiry,
   type InquiryRecord,
@@ -251,5 +260,121 @@ describe("availability inquiry", () => {
     );
     expect(told.notified).toBe(true);
     expect(told.accepted).toBe(true);
+  });
+
+  it("keeps the directory price out of the quote and blocks an older or expired version", () => {
+    const now = new Date("2026-11-29T18:00:00.000Z");
+    const first = composeQuote(
+      {
+        ...draftFromQuote(null),
+        service: "Two-hour performance",
+        start: "18:00",
+        end: "20:00",
+        timeZone: "America/Chicago",
+        included: "Live string quartet",
+        price: "2200",
+        currency: "USD",
+        overtimeNote: "After 8pm",
+      },
+      1,
+      "quote-1",
+      now,
+    );
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(first.quote.setup).toBeNull();
+    expect(first.quote.travel).toBeNull();
+    expect(unknownTerms(first.quote).map((term) => term.label)).toEqual(["Overtime"]);
+    expect(quoteTotal(first.quote)).toBe(2200);
+    expect(quoteTotal(first.quote)).not.toBe(1100);
+
+    const revised = composeQuote(
+      {
+        ...draftFromQuote(first.quote),
+        overtimeNote: "",
+        service: "Three-hour performance",
+        end: "21:00",
+        price: "3300",
+      },
+      2,
+      "quote-2",
+      now,
+    );
+    expect(revised.ok).toBe(true);
+    if (!revised.ok) return;
+    expect(revised.quote.overtime).toBeNull();
+    const inquiry: SavedInquiry = {
+      inquiryKey: "key-harbor",
+      artistId: harbor.id,
+      artistName: "Harbor Light Quartet",
+      artistSlug: "quartet",
+      guestName: "Guest",
+      date: "2027-06-12",
+      time: null,
+      location: "New Orleans",
+      guests: 75,
+      status: "quoted",
+      preview: true,
+      directoryPrice: 1100,
+      messages: [
+        {
+          id: "quote-1",
+          at: "2026-11-29T18:00:00.000Z",
+          from: "artist",
+          kind: "quote",
+          body: "Two-hour performance",
+          quote: first.quote,
+        },
+        {
+          id: "change",
+          at: "2026-11-29T19:00:00.000Z",
+          from: "guest",
+          kind: "request",
+          body: "Could we add an extra hour?",
+        },
+        {
+          id: "quote-2",
+          at: "2026-11-29T20:00:00.000Z",
+          from: "artist",
+          kind: "quote",
+          body: "Three-hour performance",
+          quote: revised.quote,
+        },
+      ],
+    };
+    expect(currentQuote(inquiry)?.id).toBe("quote-2");
+    expect(quoteTotal(currentQuote(inquiry)!)).toBe(3300);
+    expect(inquiry.directoryPrice).toBe(1100);
+    expect(quoteState(inquiry, "quote-1", now)).toBe("superseded");
+    expect(quoteState(inquiry, "quote-2", now)).toBe("current");
+    expect(openedQuoteNotice(inquiry, "quote-1", now)).toBe(
+      "You opened an earlier quote. This is the current quote.",
+    );
+    expect(needsArtistReply({ ...inquiry, messages: inquiry.messages.slice(0, 2) })).toBe(true);
+    expect(artistNextStep({ ...inquiry, messages: inquiry.messages.slice(0, 2) })).toBe("Revise quote");
+    const blocked = decideQuoteAcceptance([inquiry], inquiry.inquiryKey, "quote-1", now);
+    expect(blocked.error).toBe("This quote was replaced. It cannot be accepted.");
+    expect(blocked.records[0]?.status).toBe("quoted");
+    const expired = {
+      ...revised.quote,
+      id: "quote-old",
+      expiresAt: "2026-11-28T18:00:00.000Z",
+    };
+    const expiredInquiry = {
+      ...inquiry,
+      messages: [{ ...inquiry.messages[2]!, id: "quote-old", quote: expired }],
+    };
+    expect(quoteState(expiredInquiry, "quote-old", now)).toBe("expired");
+    expect(decideQuoteAcceptance([expiredInquiry], inquiry.inquiryKey, "quote-old", now).error).toBe(
+      "This quote expired. It cannot be accepted.",
+    );
+    const accepted = decideQuoteAcceptance([inquiry], inquiry.inquiryKey, "quote-2", now);
+    expect(accepted.error).toBeNull();
+    expect(accepted.records[0]?.acceptedQuoteId).toBe("quote-2");
+    expect(accepted.records[0]?.status).toBe("quoted");
+    expect(bookingStatusLabel(accepted.records[0]!.status)).not.toBe("Confirmed");
+    expect(quoteActionCopy()).toBe(
+      "Accepting this quote does not take a payment and does not confirm the booking. The next step is the contract.",
+    );
   });
 });

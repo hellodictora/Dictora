@@ -1,4 +1,5 @@
 import { requestSchema } from "./marketplace";
+import { canTransition } from "./schemas";
 
 /** Event details carried from the roster. A missing guest count means the directory default was never chosen. */
 export type RosterEvent = {
@@ -238,12 +239,35 @@ const REQUESTS_KEY = "encore-inquiry-requests";
 
 export type InquiryStatus = "requested" | "quoted" | "unavailable";
 
+export type QuoteTerm = {
+  label: "Setup" | "Travel" | "Overtime";
+  note: string;
+  amount: number | null;
+};
+
+export type QuoteVersion = {
+  id: string;
+  version: number;
+  service: string;
+  start: string;
+  end: string;
+  timeZone: string;
+  included: string[];
+  price: number;
+  currency: string;
+  expiresAt: string | null;
+  setup: QuoteTerm | null;
+  travel: QuoteTerm | null;
+  overtime: QuoteTerm | null;
+};
+
 export type InquiryMessage = {
   id: string;
   at: string;
   from: "guest" | "artist";
   kind: "request" | "quote" | "question" | "answer" | "unavailable";
   body: string;
+  quote?: QuoteVersion;
 };
 
 export type SavedInquiry = {
@@ -259,6 +283,8 @@ export type SavedInquiry = {
   status: InquiryStatus;
   preview: boolean;
   messages: InquiryMessage[];
+  directoryPrice?: number | null;
+  acceptedQuoteId?: string | null;
 };
 
 export const sampleGuestName = "Guest";
@@ -268,15 +294,15 @@ export function eventTimeLabel(time: string | null) {
 }
 
 export function needsArtistReply(inquiry: SavedInquiry) {
-  if (inquiry.status !== "requested") return false;
+  if (inquiry.status === "unavailable") return false;
   const last = inquiry.messages.at(-1);
   return !last || last.from === "guest";
 }
 
 export function artistNextStep(inquiry: SavedInquiry) {
-  if (inquiry.status === "quoted") return "Quote sent";
   if (inquiry.status === "unavailable") return "Unavailable";
-  if (needsArtistReply(inquiry)) return "Reply";
+  if (needsArtistReply(inquiry)) return currentQuote(inquiry) ? "Revise quote" : "Reply";
+  if (inquiry.status === "quoted" || currentQuote(inquiry)) return "Quote sent";
   return "Waiting on guest";
 }
 
@@ -318,6 +344,238 @@ export function bookingStatusLabel(status: string) {
   }
 }
 
+export const quoteTimeZones = [
+  { id: "America/Chicago", label: "Central Time" },
+  { id: "America/New_York", label: "Eastern Time" },
+  { id: "America/Denver", label: "Mountain Time" },
+  { id: "America/Los_Angeles", label: "Pacific Time" },
+] as const;
+
+export const quoteCurrencies = ["USD", "CAD", "EUR", "GBP"] as const;
+
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export type QuoteDraft = {
+  service: string;
+  start: string;
+  end: string;
+  timeZone: string;
+  included: string;
+  price: string;
+  currency: string;
+  expiresAt: string;
+  setupNote: string;
+  setupAmount: string;
+  travelNote: string;
+  travelAmount: string;
+  overtimeNote: string;
+  overtimeAmount: string;
+};
+
+export function quotesOf(inquiry: SavedInquiry): QuoteVersion[] {
+  return inquiry.messages.flatMap((message) => (message.quote ? [message.quote] : []));
+}
+
+export function currentQuote(inquiry: SavedInquiry): QuoteVersion | null {
+  return quotesOf(inquiry).at(-1) ?? null;
+}
+
+export function quoteTotal(quote: QuoteVersion) {
+  return [quote.setup, quote.travel, quote.overtime].reduce(
+    (sum, term) => sum + (typeof term?.amount === "number" ? term.amount : 0),
+    quote.price,
+  );
+}
+
+export function pricedTerms(quote: QuoteVersion) {
+  return [quote.setup, quote.travel, quote.overtime].filter(
+    (term): term is QuoteTerm => term != null && typeof term.amount === "number",
+  );
+}
+
+export function unknownTerms(quote: QuoteVersion) {
+  return [quote.setup, quote.travel, quote.overtime].filter(
+    (term): term is QuoteTerm => term != null && term.amount == null,
+  );
+}
+
+export function quoteMoney(amount: number, currency: string) {
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return `${currency} ${amount.toFixed(2)}`;
+  }
+}
+
+export function formatQuoteTime(quote: Pick<QuoteVersion, "start" | "end" | "timeZone">) {
+  const zone = quoteTimeZones.find((item) => item.id === quote.timeZone)?.label ?? quote.timeZone;
+  return `${clockLabel(quote.start)}–${clockLabel(quote.end)} ${zone}`;
+}
+
+export function quoteSummary(quote: QuoteVersion) {
+  return `${quote.service} · ${formatQuoteTime(quote)} · ${quoteMoney(quoteTotal(quote), quote.currency)}`;
+}
+
+export function quoteNotes(quote: QuoteVersion) {
+  const lines = [quoteSummary(quote)];
+  for (const item of quote.included) lines.push(`Included · ${item}`);
+  for (const term of pricedTerms(quote)) {
+    lines.push(`${term.label} · ${quoteMoney(term.amount ?? 0, quote.currency)}${term.note ? ` · ${term.note}` : ""}`);
+  }
+  for (const term of unknownTerms(quote)) {
+    lines.push(`Unknown cost · ${term.label}${term.note ? ` · ${term.note}` : ""}`);
+  }
+  return lines.join("\n");
+}
+
+export function quoteExpired(quote: QuoteVersion, now: Date) {
+  if (!quote.expiresAt) return false;
+  const instant = Date.parse(quote.expiresAt);
+  return Number.isFinite(instant) && instant <= now.getTime();
+}
+
+export type QuoteState = "current" | "superseded" | "expired" | "missing";
+
+export function quoteState(inquiry: SavedInquiry, quoteId: string, now: Date): QuoteState {
+  const quote = quotesOf(inquiry).find((item) => item.id === quoteId);
+  const latest = currentQuote(inquiry);
+  if (!quote || !latest) return "missing";
+  if (quote.id !== latest.id) return "superseded";
+  if (quoteExpired(quote, now)) return "expired";
+  return "current";
+}
+
+export function openedQuoteNotice(inquiry: SavedInquiry, openedId: string | null, now: Date) {
+  if (!openedId) return null;
+  return quoteState(inquiry, openedId, now) === "superseded"
+    ? "You opened an earlier quote. This is the current quote."
+    : null;
+}
+
+/** Accepting moves a quoted booking to accepted. Confirmation still requires the contract. */
+export function quoteActionCopy() {
+  const namesContract =
+    canTransition("quoted", "accepted") && canTransition("accepted", "contract_pending");
+  const action = "Accepting this quote does not take a payment and does not confirm the booking.";
+  return namesContract ? `${action} The next step is the contract.` : action;
+}
+
+export function quoteAcceptedCopy() {
+  return "Quote accepted. Accepting did not take a payment and did not confirm the booking. The next step is the contract.";
+}
+
+export function decideQuoteAcceptance(
+  existing: SavedInquiry[],
+  inquiryKey: string,
+  quoteId: string,
+  now: Date,
+) {
+  const inquiry = existing.find((item) => item.inquiryKey === inquiryKey);
+  if (!inquiry) return { records: existing, error: "This quote cannot be accepted." };
+  const state = quoteState(inquiry, quoteId, now);
+  if (state === "superseded") {
+    return { records: existing, error: "This quote was replaced. It cannot be accepted." };
+  }
+  if (state === "expired") {
+    return { records: existing, error: "This quote expired. It cannot be accepted." };
+  }
+  if (state !== "current") return { records: existing, error: "This quote cannot be accepted." };
+  if (inquiry.acceptedQuoteId === quoteId) return { records: existing, error: null };
+  return {
+    records: existing.map((item) =>
+      item.inquiryKey === inquiryKey ? { ...item, acceptedQuoteId: quoteId, status: item.status } : item,
+    ),
+    error: null,
+  };
+}
+
+export function draftFromQuote(quote: QuoteVersion | null): QuoteDraft {
+  return {
+    service: quote?.service ?? "",
+    start: quote?.start ?? "",
+    end: quote?.end ?? "",
+    timeZone: quote?.timeZone || "America/Chicago",
+    included: quote?.included.join("\n") ?? "",
+    price: quote ? String(quote.price) : "",
+    currency: quote?.currency ?? "USD",
+    expiresAt: quote?.expiresAt ? localInput(quote.expiresAt, quote.timeZone) : "",
+    setupNote: quote?.setup?.note ?? "",
+    setupAmount: quote?.setup?.amount != null ? String(quote.setup.amount) : "",
+    travelNote: quote?.travel?.note ?? "",
+    travelAmount: quote?.travel?.amount != null ? String(quote.travel.amount) : "",
+    overtimeNote: quote?.overtime?.note ?? "",
+    overtimeAmount: quote?.overtime?.amount != null ? String(quote.overtime.amount) : "",
+  };
+}
+
+export function composeQuote(
+  draft: QuoteDraft,
+  version: number,
+  id: string,
+  now: Date,
+): { ok: true; quote: QuoteVersion } | { ok: false; error: string } {
+  const service = draft.service.trim();
+  if (!service || service.length > 200) return { ok: false, error: "Name the service." };
+  if (!CLOCK.test(draft.start) || !CLOCK.test(draft.end)) {
+    return { ok: false, error: "Set the start and end time." };
+  }
+  if (minutes(draft.end) <= minutes(draft.start)) {
+    return { ok: false, error: "The end time needs to be after the start." };
+  }
+  if (!quoteTimeZones.some((zone) => zone.id === draft.timeZone)) {
+    return { ok: false, error: "Choose the event time zone." };
+  }
+  const price = Number(draft.price);
+  if (!Number.isFinite(price) || price < 0 || price > 1_000_000) {
+    return { ok: false, error: "Enter the price." };
+  }
+  if (!quoteCurrencies.includes(draft.currency as (typeof quoteCurrencies)[number])) {
+    return { ok: false, error: "Choose the currency." };
+  }
+  const included = draft.included
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+  if (included.some((line) => line.length > 200)) return { ok: false, error: "Check the extra terms." };
+  const setup = termFrom("Setup", draft.setupNote, draft.setupAmount);
+  const travel = termFrom("Travel", draft.travelNote, draft.travelAmount);
+  const overtime = termFrom("Overtime", draft.overtimeNote, draft.overtimeAmount);
+  if ("error" in (setup ?? {})) return { ok: false, error: "Check the extra terms." };
+  if ("error" in (travel ?? {})) return { ok: false, error: "Check the extra terms." };
+  if ("error" in (overtime ?? {})) return { ok: false, error: "Check the extra terms." };
+  let expiresAt: string | null = null;
+  if (draft.expiresAt.trim()) {
+    expiresAt = zonedLocalToIso(draft.expiresAt.trim(), draft.timeZone);
+    if (!expiresAt) return { ok: false, error: "Check the expiration." };
+    if (Date.parse(expiresAt) <= now.getTime()) {
+      return { ok: false, error: "The expiration needs to be in the future." };
+    }
+  }
+  return {
+    ok: true,
+    quote: {
+      id,
+      version,
+      service,
+      start: draft.start,
+      end: draft.end,
+      timeZone: draft.timeZone,
+      included,
+      price,
+      currency: draft.currency,
+      expiresAt,
+      setup: setup && !("error" in setup) ? setup : null,
+      travel: travel && !("error" in travel) ? travel : null,
+      overtime: overtime && !("error" in overtime) ? overtime : null,
+    },
+  };
+}
+
 export function mergeInquiryRequests(existing: SavedInquiry[], entry: SavedInquiry) {
   const prior = existing.find((item) => item.inquiryKey === entry.inquiryKey);
   const next = prior
@@ -325,6 +583,10 @@ export function mergeInquiryRequests(existing: SavedInquiry[], entry: SavedInqui
         ...entry,
         status: prior.status,
         messages: prior.messages.length ? prior.messages : entry.messages,
+        ...(entry.directoryPrice != null || prior.directoryPrice != null
+          ? { directoryPrice: entry.directoryPrice ?? prior.directoryPrice ?? null }
+          : {}),
+        ...(prior.acceptedQuoteId ? { acceptedQuoteId: prior.acceptedQuoteId } : {}),
       }
     : entry;
   return [next, ...existing.filter((item) => item.inquiryKey !== entry.inquiryKey)];
@@ -348,11 +610,9 @@ export function appendInquiryMessage(
 }
 
 export function readInquiryRequests(): SavedInquiry[] {
-  const store = storage();
-  if (!store) return [];
+  const raw = readRequestRaw();
+  if (!raw) return [];
   try {
-    const raw = store.getItem(REQUESTS_KEY);
-    if (!raw) return [];
     const parsed = JSON.parse(raw) as SavedInquiry[];
     if (!Array.isArray(parsed)) return [];
     const seen = new Set<string>();
@@ -361,8 +621,22 @@ export function readInquiryRequests(): SavedInquiry[] {
       if (!item || !statuses.has(item.status) || typeof item.inquiryKey !== "string") return [];
       if (typeof item.artistId !== "string" || seen.has(item.inquiryKey)) return [];
       seen.add(item.inquiryKey);
-      const messages = Array.isArray(item.messages) ? item.messages : [];
-      return [{ ...item, time: item.time ?? null, guests: item.guests ?? null, messages }];
+      const messages = readMessages(item.messages);
+      const directoryPrice =
+        typeof item.directoryPrice === "number" && Number.isFinite(item.directoryPrice)
+          ? item.directoryPrice
+          : null;
+      const acceptedQuoteId = typeof item.acceptedQuoteId === "string" ? item.acceptedQuoteId : null;
+      return [
+        {
+          ...item,
+          time: item.time ?? null,
+          guests: item.guests ?? null,
+          messages,
+          ...(directoryPrice != null ? { directoryPrice } : {}),
+          ...(acceptedQuoteId ? { acceptedQuoteId } : {}),
+        },
+      ];
     });
   } catch {
     return [];
@@ -370,29 +644,36 @@ export function readInquiryRequests(): SavedInquiry[] {
 }
 
 export function saveInquiryRequest(entry: SavedInquiry) {
-  const store = storage();
-  if (!store) return;
   const next = mergeInquiryRequests(readInquiryRequests(), entry);
-  try {
-    store.setItem(REQUESTS_KEY, JSON.stringify(next));
-  } catch {
-    /* The confirmation still describes the request. */
-  }
+  writeRequests(JSON.stringify(next));
 }
 
 export function replyToInquiry(inquiryKey: string, message: InquiryMessage, status?: InquiryStatus) {
-  const store = storage();
-  if (!store) return null;
   const existing = readInquiryRequests();
   const current = existing.find((item) => item.inquiryKey === inquiryKey);
   if (!current || current.messages.some((saved) => saved.id === message.id)) return current ?? null;
   const next = appendInquiryMessage(existing, inquiryKey, message, status);
-  try {
-    store.setItem(REQUESTS_KEY, JSON.stringify(next));
-  } catch {
-    return null;
-  }
+  if (!writeRequests(JSON.stringify(next))) return null;
   return next.find((item) => item.inquiryKey === inquiryKey) ?? null;
+}
+
+export function acceptInquiryQuote(inquiryKey: string, quoteId: string, now = new Date()) {
+  const decision = decideQuoteAcceptance(readInquiryRequests(), inquiryKey, quoteId, now);
+  if (decision.error) return decision;
+  writeRequests(JSON.stringify(decision.records));
+  return decision;
+}
+
+export function quoteLink(quoteId: string) {
+  return `/app/bookings#quote=${encodeURIComponent(quoteId)}`;
+}
+
+export function openedQuoteId() {
+  if (typeof window === "undefined") return null;
+  const fromQuery = new URLSearchParams(window.location.search).get("quote");
+  if (fromQuery) return fromQuery;
+  const hash = window.location.hash.replace(/^#/, "");
+  return new URLSearchParams(hash).get("quote");
 }
 
 function storage() {
@@ -402,6 +683,163 @@ function storage() {
   } catch {
     return null;
   }
+}
+
+function requestStores() {
+  if (typeof window === "undefined") return [];
+  const stores: Storage[] = [];
+  for (const store of [window.localStorage, window.sessionStorage]) {
+    try {
+      const probe = "__encore_probe";
+      store.setItem(probe, "1");
+      store.removeItem(probe);
+      stores.push(store);
+    } catch {
+      /* This store is blocked. The other may still hold the request. */
+    }
+  }
+  return stores;
+}
+
+function readRequestRaw() {
+  for (const store of requestStores()) {
+    const raw = store.getItem(REQUESTS_KEY);
+    if (raw) return raw;
+  }
+  return null;
+}
+
+function writeRequests(json: string) {
+  const stores = requestStores();
+  if (!stores.length) return false;
+  let wrote = false;
+  for (const store of stores) {
+    try {
+      store.setItem(REQUESTS_KEY, json);
+      wrote = true;
+    } catch {
+      /* The other store may still hold the request. */
+    }
+  }
+  return wrote;
+}
+
+function readMessages(value: unknown): InquiryMessage[] {
+  if (!Array.isArray(value)) return [];
+  const kinds = new Set(["request", "quote", "question", "answer", "unavailable"]);
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const message = item as InquiryMessage;
+    if (typeof message.id !== "string" || typeof message.body !== "string") return [];
+    if (message.from !== "guest" && message.from !== "artist") return [];
+    if (!kinds.has(message.kind)) return [];
+    const quote = message.kind === "quote" ? readQuote(message.quote) : undefined;
+    return [
+      {
+        id: message.id,
+        at: typeof message.at === "string" ? message.at : "",
+        from: message.from,
+        kind: message.kind,
+        body: message.body,
+        ...(quote ? { quote } : {}),
+      },
+    ];
+  });
+}
+
+function readQuote(value: unknown): QuoteVersion | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const quote = value as QuoteVersion;
+  if (typeof quote.id !== "string" || typeof quote.service !== "string") return undefined;
+  if (typeof quote.price !== "number" || !Number.isFinite(quote.price)) return undefined;
+  return {
+    id: quote.id,
+    version: Number.isInteger(quote.version) ? quote.version : 1,
+    service: quote.service,
+    start: typeof quote.start === "string" ? quote.start : "",
+    end: typeof quote.end === "string" ? quote.end : "",
+    timeZone: typeof quote.timeZone === "string" ? quote.timeZone : "America/Chicago",
+    included: Array.isArray(quote.included)
+      ? quote.included.filter((item): item is string => typeof item === "string")
+      : [],
+    price: quote.price,
+    currency: typeof quote.currency === "string" ? quote.currency : "USD",
+    expiresAt: typeof quote.expiresAt === "string" ? quote.expiresAt : null,
+    setup: readTerm(quote.setup, "Setup"),
+    travel: readTerm(quote.travel, "Travel"),
+    overtime: readTerm(quote.overtime, "Overtime"),
+  };
+}
+
+function readTerm(value: unknown, label: QuoteTerm["label"]): QuoteTerm | null {
+  if (!value || typeof value !== "object") return null;
+  const term = value as { note?: unknown; amount?: unknown };
+  const note = typeof term.note === "string" ? term.note.trim() : "";
+  const amount = typeof term.amount === "number" && Number.isFinite(term.amount) ? term.amount : null;
+  if (!note && amount == null) return null;
+  return { label, note, amount };
+}
+
+function termFrom(
+  label: QuoteTerm["label"],
+  note: string,
+  amount: string,
+): QuoteTerm | { error: string } | null {
+  const text = note.trim();
+  if (!text && amount.trim() === "") return null;
+  if (amount.trim() === "") return { label, note: text, amount: null };
+  const value = Number(amount);
+  if (!Number.isFinite(value) || value < 0 || value > 1_000_000) return { error: "Check the extra terms." };
+  return { label, note: text, amount: value };
+}
+
+function minutes(value: string) {
+  const [hour = 0, minute = 0] = value.split(":").map(Number);
+  return hour * 60 + minute;
+}
+
+function clockLabel(value: string) {
+  const [hour = 0, minute = 0] = value.split(":").map(Number);
+  const suffix = hour >= 12 ? "PM" : "AM";
+  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${suffix}`;
+}
+
+function localInput(iso: string, timeZone: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}
+
+function zonedLocalToIso(local: string, timeZone: string) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;
+  let utc = Date.parse(`${local}:00Z`);
+  if (Number.isNaN(utc)) return null;
+  for (let i = 0; i < 2; i += 1) {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(utc));
+    const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? "0");
+    const seen = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+    const desired = Date.parse(`${local}:00Z`);
+    utc += desired - seen;
+  }
+  return new Date(utc).toISOString();
 }
 
 export function markInquiryResume(slug: string) {
