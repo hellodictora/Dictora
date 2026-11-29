@@ -5,6 +5,7 @@ import { bookingSummary, type BookingViewer, type SavedInquiry } from "@/lib/app
 import { paymentAmounts } from "@/lib/app/booking-payment";
 import { useLocale } from "@/lib/app/locale";
 import { AgreementReview } from "./agreement-review";
+import { EventDetails } from "./event-details";
 import { PersonFace } from "./person-face";
 
 /** The accepted quote is the summary. One sentence says who acts, and one action is theirs. */
@@ -68,6 +69,7 @@ export function BookingSummary({
           {t(summary.turn.action)}
         </Button>
       ) : null}
+      <EventDetails inquiry={inquiry} viewer={viewer} onUpdated={onUpdated} />
       <div className="mt-4 divide-y divide-border border-y border-border">
         <AgreementReview inquiry={inquiry} viewer={viewer} onUpdated={onUpdated} />
         <details>

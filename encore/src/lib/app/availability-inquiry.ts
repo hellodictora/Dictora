@@ -7,6 +7,12 @@ import {
   revisionNote,
   type AgreementVersion,
 } from "./agreement-review";
+import {
+  applyOperations,
+  readOperations,
+  type EventOperations,
+  type OperationsPatch,
+} from "./event-details";
 import { requestSchema } from "./marketplace";
 import { bookingStates, canTransition } from "./schemas";
 
@@ -246,7 +252,7 @@ const SAVED_KEY = "encore-inquiry-saved";
 const RESUME_KEY = "encore-inquiry-resume";
 const REQUESTS_KEY = "encore-inquiry-requests";
 
-export type InquiryStatus = "requested" | "quoted" | "accepted" | "unavailable";
+export type InquiryStatus = "requested" | "quoted" | "accepted" | "confirmed" | "unavailable";
 
 export type QuoteTerm = {
   label: "Setup" | "Travel" | "Overtime";
@@ -299,6 +305,8 @@ export type SavedInquiry = {
   /** True only after the confirmation operation secures the calendar slot. */
   calendarSecured?: boolean;
   agreements?: AgreementVersion[];
+  /** Entrance, parking, contact, and setup. Only the booking’s organizer and artist use these. */
+  operations?: EventOperations;
 };
 
 export const sampleGuestName = "Guest";
@@ -839,6 +847,7 @@ export function mergeInquiryRequests(existing: SavedInquiry[], entry: SavedInqui
         ...(prior.acceptedQuote ? { acceptedQuote: prior.acceptedQuote } : {}),
         ...(prior.calendarSecured ? { calendarSecured: true } : {}),
         ...(prior.agreements?.length ? { agreements: prior.agreements } : {}),
+        ...(prior.operations ? { operations: prior.operations } : {}),
       }
     : entry;
   return [next, ...existing.filter((item) => item.inquiryKey !== entry.inquiryKey)];
@@ -869,7 +878,13 @@ export function readInquiryRequests(): SavedInquiry[] {
     const parsed = JSON.parse(raw) as SavedInquiry[];
     if (!Array.isArray(parsed)) return [];
     const seen = new Set<string>();
-    const statuses = new Set<InquiryStatus>(["requested", "quoted", "accepted", "unavailable"]);
+    const statuses = new Set<InquiryStatus>([
+      "requested",
+      "quoted",
+      "accepted",
+      "confirmed",
+      "unavailable",
+    ]);
     return parsed.flatMap((item) => {
       if (!item || !statuses.has(item.status) || typeof item.inquiryKey !== "string") return [];
       if (typeof item.artistId !== "string" || seen.has(item.inquiryKey)) return [];
@@ -883,6 +898,7 @@ export function readInquiryRequests(): SavedInquiry[] {
       const acceptedQuote = readQuote(item.acceptedQuote) ?? null;
       const calendarSecured = item.calendarSecured === true;
       const agreements = readAgreements(item.agreements);
+      const operations = readOperations(item.operations);
       return [
         {
           ...item,
@@ -894,6 +910,7 @@ export function readInquiryRequests(): SavedInquiry[] {
           ...(acceptedQuote ? { acceptedQuote } : {}),
           ...(calendarSecured ? { calendarSecured } : {}),
           ...(agreements.length ? { agreements } : {}),
+          operations,
         },
       ];
     });
@@ -914,6 +931,27 @@ export function replyToInquiry(inquiryKey: string, message: InquiryMessage, stat
   const next = appendInquiryMessage(existing, inquiryKey, message, status);
   if (!writeRequests(JSON.stringify(next))) return null;
   return next.find((item) => item.inquiryKey === inquiryKey) ?? null;
+}
+
+export function saveInquiryEventDetails(
+  inquiryKey: string,
+  viewer: BookingViewer,
+  patch: OperationsPatch,
+) {
+  const existing = readInquiryRequests();
+  const inquiry = existing.find((item) => item.inquiryKey === inquiryKey);
+  if (!inquiry || !inquiryTurn(inquiry, viewer).confirmed) {
+    return { error: "Event details open when the booking is confirmed." };
+  }
+  const agreement = currentAgreement(inquiry.agreements);
+  if (!agreement) return { error: "Event details open when the booking is confirmed." };
+  const saved = applyOperations(agreement.service, readOperations(inquiry.operations), viewer, patch);
+  if (saved.error) return { error: saved.error };
+  const next = existing.map((item) =>
+    item.inquiryKey === inquiryKey ? { ...item, operations: saved.operations } : item,
+  );
+  if (!writeRequests(JSON.stringify(next))) return { error: "Event details could not be saved." };
+  return { error: null };
 }
 
 export function acceptInquiryQuote(inquiryKey: string, quoteId: string, now = new Date()) {
