@@ -30,6 +30,8 @@ import type { MarketData } from "@/lib/app/marketplace.queries";
 import { useLocale } from "@/lib/app/locale";
 import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 import { ConfirmationFixtures, useConfirmationFixtures } from "./confirmation-fixtures";
+import { mediaSource } from "./artist-grid";
+import { PersonFace } from "./person-face";
 import { sendMessage } from "@/lib/app/marketplace.functions";
 const fresh = {
   stageName: "",
@@ -92,7 +94,7 @@ function SampleArtistNeedsReply() {
             key={item.id}
             type="button"
             variant={item.slug === slug ? "default" : "outline"}
-            className="h-11"
+            className="h-11 gap-2"
             aria-pressed={item.slug === slug}
             onClick={() => {
               window.sessionStorage.setItem(sampleArtistKey, item.slug);
@@ -100,6 +102,7 @@ function SampleArtistNeedsReply() {
               setSelected(null);
             }}
           >
+            <PersonFace src={mediaSource(item.media)} name={item.stage_name} className="size-8" />
             {item.stage_name}
           </Button>
         ))}

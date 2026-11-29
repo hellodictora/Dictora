@@ -69,9 +69,9 @@ function useDarkState() {
 }
 
 const avatar =
-  "grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-[var(--encore-brass-light)] ring-offset-2 ring-offset-background";
+  "grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-primary-foreground";
 const accountFace =
-  "grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-[var(--encore-brass-light)] ring-offset-2 ring-offset-background";
+  "grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-primary-foreground";
 const pill =
   "inline-flex items-center gap-1.5 rounded-full border border-border bg-background/90 shadow-sm backdrop-blur";
 
@@ -115,16 +115,31 @@ function TalentSearch({ className = "" }: { className?: string }) {
   );
 }
 
+function AccountPortrait({
+  src,
+  label,
+  className,
+}: {
+  src?: string | null | undefined;
+  label: string;
+  className: string;
+}) {
+  if (!src) return <UserRound className="size-5" />;
+  return <img src={src} alt={label} className={`${className} object-cover`} />;
+}
+
 export function MobileTopBar({
   unread = 0,
   signedIn,
   onMenu,
   extra,
+  portrait,
 }: {
   unread?: number;
   signedIn: boolean;
   onMenu?: () => void;
   extra?: ReactNode;
+  portrait?: string | null;
 }) {
   const { t } = useLocale();
   const { dark, toggle } = useDarkState();
@@ -142,11 +157,11 @@ export function MobileTopBar({
   );
   const accountButton = signedIn ? (
     <Link to="/app/account" aria-label={t("Account")} className={accountFace}>
-      <UserRound className="size-5" />
+      <AccountPortrait src={portrait} label={t("Account")} className="size-11" />
     </Link>
   ) : (
     <Link to="/auth" search={{ returnTo: "/app" }} aria-label={t("Sign in")} className={accountFace}>
-      <UserRound className="size-5" />
+      <AccountPortrait src={portrait} label={t("Sign in")} className="size-11" />
     </Link>
   );
   return (
@@ -215,10 +230,12 @@ export function DesktopBrowseBar({
   onMenu,
   onConcierge,
   extra,
+  portrait,
 }: {
   signedIn: boolean;
   onMenu?: () => void;
   onConcierge?: () => void;
+  portrait?: string | null;
   extra?: ReactNode;
 }) {
   const { t } = useLocale();
@@ -264,7 +281,7 @@ export function DesktopBrowseBar({
       </button>
       {signedIn ? (
         <Link to="/app/account" aria-label={t("Account")} className={avatar}>
-          <UserRound className="size-5" />
+          <AccountPortrait src={portrait} label={t("Account")} className="size-12" />
         </Link>
       ) : (
         <Link
@@ -273,7 +290,7 @@ export function DesktopBrowseBar({
           aria-label={t("Sign in")}
           className={avatar}
         >
-          <UserRound className="size-5" />
+          <AccountPortrait src={portrait} label={t("Sign in")} className="size-12" />
         </Link>
       )}
       {onMenu && (
@@ -446,11 +463,13 @@ export function MoreLink({
   icon: Icon,
   children,
   search,
+  portrait,
 }: {
   to: string;
   icon?: ComponentType<{ className?: string }>;
   children: ReactNode;
   search?: Record<string, string | undefined>;
+  portrait?: string | null;
 }) {
   return (
     <Link
@@ -458,7 +477,11 @@ export function MoreLink({
       {...(search ? { search: search as never } : {})}
       className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-base hover:bg-accent"
     >
-      {Icon && <Icon className="size-5 text-muted-foreground" />}
+      {portrait ? (
+        <img src={portrait} alt="" className="size-9 shrink-0 rounded-full object-cover" />
+      ) : (
+        Icon && <Icon className="size-5 text-muted-foreground" />
+      )}
       {children}
     </Link>
   );

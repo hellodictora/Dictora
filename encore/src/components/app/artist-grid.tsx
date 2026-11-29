@@ -41,39 +41,42 @@ export function ArtistGrid({
           key={a.id}
           className={carousel ? "w-[72%] shrink-0 snap-start sm:w-auto" : undefined}
         >
-          <div className="relative">
+          <div className="flex min-w-0 items-start gap-3">
             <Link
               to="/app/artists/$slug"
               params={{ slug: a.slug }}
               aria-label={`View ${a.stage_name}`}
+              className="shrink-0"
             >
               <img
                 src={mediaSource(a.media)}
-                alt={a.stage_name}
+                alt=""
                 loading="lazy"
                 decoding="async"
-                width={800}
-                height={600}
-                className="aspect-[3/2] w-full rounded-[22px] object-cover transition-opacity hover:opacity-90 sm:aspect-[4/3]"
+                width={64}
+                height={64}
+                className="size-12 rounded-full object-cover sm:size-14"
               />
             </Link>
-            {typeof a.rating === "number" ? (
-              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/80 px-2.5 py-1 text-xs font-medium backdrop-blur">
-                <Star className="size-3.5 fill-current text-[var(--encore-brass)]" />
-                {a.rating}
-              </span>
-            ) : null}
-            <div className="absolute right-3 top-3 z-10">
-              <WishlistHeart artistId={a.id} name={a.stage_name} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start gap-2">
+                <h3 className="min-w-0 flex-1 font-serif text-xl leading-snug">
+                  <Link to="/app/artists/$slug" params={{ slug: a.slug }}>
+                    {a.stage_name}
+                  </Link>
+                </h3>
+                <WishlistHeart artistId={a.id} name={a.stage_name} />
+              </div>
+              {typeof a.rating === "number" ? (
+                <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium">
+                  <Star className="size-3.5 fill-current text-[var(--encore-brass)]" />
+                  {a.rating}
+                </p>
+              ) : null}
+              <RosterMeta artist={a} />
+              <RosterPrice artist={a} locale={locale} />
             </div>
           </div>
-          <h3 className="mt-3 font-serif text-xl leading-snug">
-            <Link to="/app/artists/$slug" params={{ slug: a.slug }}>
-              {a.stage_name}
-            </Link>
-          </h3>
-          <RosterMeta artist={a} />
-          <RosterPrice artist={a} locale={locale} />
         </article>
       ))}
     </div>

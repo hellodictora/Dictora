@@ -12,6 +12,7 @@ import { MobileRuntime } from "./mobile-runtime";
 import { VisitorPrivacy } from "./visitor-consent";
 import { LocaleProvider, useLocale, saveVisitorLocale } from "@/lib/app/locale";
 import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
+import { previewBuyerPortrait } from "@/lib/app/sample-catalog";
 import {
   ArrowUpRight,
   BookOpen,
@@ -80,9 +81,14 @@ export function VisitorChrome({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <header className="lg:border-b lg:border-border">
-          <MobileTopBar signedIn={false} onMenu={() => setMoreOpen(true)} />
+          <MobileTopBar
+            signedIn={false}
+            onMenu={() => setMoreOpen(true)}
+            portrait={supabasePublicConfigured() ? null : previewBuyerPortrait}
+          />
           <DesktopBrowseBar
             signedIn={false}
+            portrait={supabasePublicConfigured() ? null : previewBuyerPortrait}
             onMenu={() => setMoreOpen(true)}
             onConcierge={openConcierge}
             extra={

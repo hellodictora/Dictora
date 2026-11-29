@@ -10,7 +10,7 @@ export function sampleAccount() {
     profile: {
       id: previewUserId,
       display_name: "Gary",
-      avatar_url: null,
+      avatar_url: previewBuyerPortrait,
       preferences: {},
     },
     roles: ["client" as const],
@@ -98,6 +98,76 @@ function rosterId(key: string) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
+/** Clear headshots. Scenery, blurs, and drawings are not used as a person's picture. */
+const FACE_FILES = new Set([
+  "andre",
+  "celeste",
+  "darius",
+  "gospel",
+  "jules",
+  "leo",
+  "magic",
+  "malik",
+  "marlo",
+  "nadia",
+  "nia",
+  "pastry",
+]);
+const FACE_POOL = [
+  "andre",
+  "celeste",
+  "darius",
+  "gospel",
+  "jules",
+  "leo",
+  "magic",
+  "malik",
+  "marlo",
+  "nadia",
+  "nia",
+  "pastry",
+];
+export const previewBuyerPortrait = "/encore/assets/photos/andre.jpg";
+
+function faceFile(photo: string) {
+  const file = photo.split("/").pop()?.replace(/\.[a-z0-9]+$/i, "") ?? "";
+  if (!photo.endsWith(".jpg") || !FACE_FILES.has(file)) return "";
+  return file;
+}
+
+let portraits: Map<string, string> | null = null;
+
+function portraitMap() {
+  if (portraits) return portraits;
+  portraits = new Map();
+  const recent: string[] = [];
+  let cursor = 0;
+  const ranked = [...ACTS].sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id));
+  for (const act of ranked) {
+    const photo = act.photo.startsWith("/") ? act.photo : `/encore/${act.photo}`;
+    let chosen = faceFile(photo);
+    if (!chosen) {
+      chosen = FACE_POOL[cursor % FACE_POOL.length] || "nadia";
+      for (let step = 0; step < FACE_POOL.length; step += 1) {
+        const face = FACE_POOL[(cursor + step) % FACE_POOL.length] || "nadia";
+        if (!recent.includes(face)) {
+          chosen = face;
+          cursor = (cursor + step + 1) % FACE_POOL.length;
+          break;
+        }
+      }
+    }
+    recent.push(chosen);
+    if (recent.length > 8) recent.shift();
+    portraits.set(act.id, `/encore/assets/photos/${chosen}.jpg`);
+  }
+  return portraits;
+}
+
+export function portraitFor(id: string, photo: string) {
+  return portraitMap().get(id) || `/encore/assets/photos/${faceFile(photo) || "nadia"}.jpg`;
+}
+
 function responseMinutes(responds: string | undefined) {
   if (!responds) return 120;
   if (/hour/i.test(responds)) return 60;
@@ -126,7 +196,7 @@ export function sampleBrowse() {
     const serviceDetails = (source.included || []).filter(
       (item) => typeof item === "string" && item.trim(),
     );
-    const hero = act.photo.startsWith("/") ? act.photo : `/encore/${act.photo}`;
+    const hero = portraitFor(act.id, act.photo.startsWith("/") ? act.photo : `/encore/${act.photo}`);
     const still = source.still
       ? source.still.startsWith("/")
         ? source.still

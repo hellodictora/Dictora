@@ -2,6 +2,12 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/app/locale";
 import { confirmationCases, simultaneousConfirmation, type GuestBookingView, type CalendarView } from "@/lib/app/booking-confirmation";
+import { PersonFace } from "./person-face";
+
+const guestFaces: Record<string, string> = {
+  Ada: "/encore/assets/photos/leo.jpg",
+  Bea: "/encore/assets/photos/nadia.jpg",
+};
 
 type ShownCase = {
   id: string;
@@ -42,7 +48,10 @@ export function ConfirmationFixtures({ view }: { view: "calendar" | "guests" }) 
             <div className="mt-4 space-y-4">
               {item.guests.map((guest) => (
                 <article key={guest.bookingId} className="min-w-0 border-b border-border pb-4">
-                  <h3 className="font-serif text-2xl">{guest.guestName}</h3>
+                  <h3 className="flex min-w-0 items-center gap-3 font-serif text-2xl">
+                    <PersonFace src={guestFaces[guest.guestName] ?? null} name={guest.guestName} />
+                    <span className="min-w-0">{guest.guestName}</span>
+                  </h3>
                   <p className="mt-1 break-words text-sm">{guest.artistName}</p>
                   <p className="mt-1 break-words text-sm">{guest.detail}</p>
                   <p className="mt-2 text-sm font-medium">{t(guest.statusLabel)}</p>
@@ -82,10 +91,13 @@ function CalendarList({ entries }: { entries: CalendarView[] }) {
   return (
     <ul className="mt-4 space-y-3">
       {entries.map((entry) => (
-        <li key={entry.bookingId} className="min-w-0 border-b border-border pb-3 text-sm">
+        <li key={entry.bookingId} className="flex min-w-0 items-center gap-3 border-b border-border pb-3 text-sm">
+          <PersonFace src={guestFaces[entry.guestName] ?? null} name={entry.guestName} className="size-10" />
+          <span>
           <span className="block font-medium">{entry.guestName}</span>
           <span className="mt-1 block break-words">{entry.label}</span>
           <span className="mt-1 block">{t("Booked")}</span>
+          </span>
         </li>
       ))}
     </ul>

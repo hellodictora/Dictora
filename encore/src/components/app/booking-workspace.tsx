@@ -23,8 +23,11 @@ import {
   replyToInquiry,
 } from "@/lib/app/availability-inquiry";
 import { GuestQuote, QuoteThreadLine } from "./inquiry-quote";
+import { mediaSource } from "./artist-grid";
+import { PersonFace } from "./person-face";
 import { ConfirmationFixtures, useConfirmationFixtures } from "./confirmation-fixtures";
 import { confirmBookingTime } from "@/lib/app/booking-confirmation.functions";
+import { sampleBrowse } from "@/lib/app/sample-catalog";
 import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 import { Empty } from "./states";
 import type { MarketData } from "@/lib/app/marketplace.queries";
@@ -129,7 +132,15 @@ function BookingRow({ booking }: { booking: Booking }) {
   return (
     <article className="border-b border-border py-7">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_11rem_minmax(0,1fr)_9rem_auto] sm:items-center">
-        <h2 className="min-w-0 break-words font-serif text-2xl">{artist}</h2>
+        <h2 className="flex min-w-0 items-center gap-3 break-words font-serif text-2xl">
+          <PersonFace
+            src={mediaSource(
+              browse.artists.find((item) => item.id === booking.artist_id)?.media ?? null,
+            )}
+            name={artist}
+          />
+          {artist}
+        </h2>
         <p className="text-sm">{when}</p>
         <p className="min-w-0 break-words text-sm">{booking.venue || t("Location pending")}</p>
         <p className="text-sm font-medium">{t(bookingStatusLabel(booking.status))}</p>
@@ -532,7 +543,16 @@ function GuestBookings() {
             const quote = currentQuote(request);
             return (
               <article key={request.inquiryKey} className="grid min-w-0 gap-3 py-5">
-                <h2 className="break-words font-serif text-2xl">{request.artistName}</h2>
+                <h2 className="flex min-w-0 items-center gap-3 break-words font-serif text-2xl">
+                  <PersonFace
+                    src={mediaSource(
+                      sampleBrowse().artists.find((item) => item.slug === request.artistSlug)?.media ??
+                        null,
+                    )}
+                    name={request.artistName}
+                  />
+                  <span className="min-w-0">{request.artistName}</span>
+                </h2>
                 {quote ? (
                   <GuestQuote
                     inquiry={request}

@@ -27,6 +27,8 @@ import {
 } from "lucide-react";
 import { DesktopBrowseBar, MobileTopBar, MobileTabBar, MobileMoreSheet, MoreLink } from "./mobile-chrome";
 import { accountQuery } from "@/lib/app/queries";
+import { previewBuyerPortrait } from "@/lib/app/sample-catalog";
+import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 import { supabase } from "@/integrations/supabase/client";
 import type { AppRole } from "@/lib/app/schemas";
 import { EncoreAiPanel, type AiDraft } from "@/components/encore-ai-panel";
@@ -134,9 +136,11 @@ function LocalizedAppShell() {
               signedIn
               unread={notificationData.unread}
               onMenu={() => setMoreOpen(true)}
+              portrait={account.profile.avatar_url || (supabasePublicConfigured() ? null : previewBuyerPortrait)}
             />
             <DesktopBrowseBar
               signedIn
+              portrait={account.profile.avatar_url || (supabasePublicConfigured() ? null : previewBuyerPortrait)}
               onMenu={() => setMoreOpen(true)}
               onConcierge={() => {
                 setAiRole(role === "attorney" ? "ops" : role);
@@ -306,7 +310,11 @@ function LocalizedAppShell() {
             <MoreLink to="/designs" icon={ArrowUpRight}>
               {t("Design canvas")}
             </MoreLink>
-            <MoreLink to="/app/account" icon={UserRound}>
+            <MoreLink
+              to="/app/account"
+              icon={UserRound}
+              portrait={account.profile.avatar_url || (supabasePublicConfigured() ? null : previewBuyerPortrait)}
+            >
               {t("Account")}
             </MoreLink>
             <button
