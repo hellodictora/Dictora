@@ -1,18 +1,24 @@
 import {
   agreementFromAcceptedQuote,
   changePending,
+  agreedAgreement,
   currentAgreement,
+  pendingAgreement,
   proposeRevision,
   readAgreements,
   revisionNote,
   type AgreementVersion,
 } from "./agreement-review";
+import { performanceRange, timeChangeAvailable } from "./booking-confirmation";
 import {
+  acknowledgeAttention,
   applyOperations,
   readOperations,
+  withAttentionRevisions,
   type EventOperations,
   type OperationsPatch,
 } from "./event-details";
+import { supabasePublicConfigured } from "./supabase-configured";
 import { requestSchema } from "./marketplace";
 import { bookingStates, canTransition } from "./schemas";
 
@@ -307,6 +313,8 @@ export type SavedInquiry = {
   agreements?: AgreementVersion[];
   /** Entrance, parking, contact, and setup. Only the booking’s organizer and artist use these. */
   operations?: EventOperations;
+  /** Agreement version whose time, price, and service are in force. */
+  agreedAgreementId?: string | null;
 };
 
 export const sampleGuestName = "Guest";
@@ -674,7 +682,7 @@ export function inquiryTurn(inquiry: SavedInquiry, viewer: BookingViewer): Booki
 export function bookingSummary(inquiry: SavedInquiry, viewer: BookingViewer) {
   const quote = acceptedQuoteOf(inquiry);
   if (!quote) return null;
-  const agreement = currentAgreement(inquiry.agreements);
+  const agreement = agreedAgreement(inquiry.agreements, inquiry.agreedAgreementId);
   const timeSource = agreement
     ? { start: agreement.start, end: agreement.end, timeZone: agreement.timeZone }
     : quote;
@@ -848,6 +856,7 @@ export function mergeInquiryRequests(existing: SavedInquiry[], entry: SavedInqui
         ...(prior.calendarSecured ? { calendarSecured: true } : {}),
         ...(prior.agreements?.length ? { agreements: prior.agreements } : {}),
         ...(prior.operations ? { operations: prior.operations } : {}),
+        ...(prior.agreedAgreementId ? { agreedAgreementId: prior.agreedAgreementId } : {}),
       }
     : entry;
   return [next, ...existing.filter((item) => item.inquiryKey !== entry.inquiryKey)];
@@ -899,6 +908,7 @@ export function readInquiryRequests(): SavedInquiry[] {
       const calendarSecured = item.calendarSecured === true;
       const agreements = readAgreements(item.agreements);
       const operations = readOperations(item.operations);
+      const agreedAgreementId = typeof item.agreedAgreementId === "string" ? item.agreedAgreementId : null;
       return [
         {
           ...item,
@@ -911,6 +921,7 @@ export function readInquiryRequests(): SavedInquiry[] {
           ...(calendarSecured ? { calendarSecured } : {}),
           ...(agreements.length ? { agreements } : {}),
           operations,
+          ...(agreedAgreementId ? { agreedAgreementId } : {}),
         },
       ];
     });
@@ -940,18 +951,82 @@ export function saveInquiryEventDetails(
 ) {
   const existing = readInquiryRequests();
   const inquiry = existing.find((item) => item.inquiryKey === inquiryKey);
-  if (!inquiry || !inquiryTurn(inquiry, viewer).confirmed) {
-    return { error: "Event details open when the booking is confirmed." };
+  if (!inquiry || inquiry.status !== "confirmed" || inquiry.calendarSecured !== true) {
+    return { error: "Event details open when the booking is confirmed.", notice: null };
   }
-  const agreement = currentAgreement(inquiry.agreements);
-  if (!agreement) return { error: "Event details open when the booking is confirmed." };
-  const saved = applyOperations(agreement.service, readOperations(inquiry.operations), viewer, patch);
-  if (saved.error) return { error: saved.error };
+  const agreement = agreedAgreement(inquiry.agreements, inquiry.agreedAgreementId);
+  if (!agreement) return { error: "Event details open when the booking is confirmed.", notice: null };
+  const current = readOperations(inquiry.operations);
+  const saved = applyOperations(agreement.service, current, viewer, patch);
+  if (saved.error) return { error: saved.error, notice: null };
+  const at = new Date().toISOString();
+  const operations =
+    viewer === "guest" ? withAttentionRevisions(current, saved.operations, at) : saved.operations;
   const next = existing.map((item) =>
-    item.inquiryKey === inquiryKey ? { ...item, operations: saved.operations } : item,
+    item.inquiryKey === inquiryKey ? { ...item, operations } : item,
   );
-  if (!writeRequests(JSON.stringify(next))) return { error: "Event details could not be saved." };
+  if (!writeRequests(JSON.stringify(next))) return { error: "Event details could not be saved.", notice: null };
+  return { error: null, notice: bookingNotice() };
+}
+
+export function acknowledgeInquiryRevision(inquiryKey: string, revisionId: string, at = new Date()) {
+  const existing = readInquiryRequests();
+  const inquiry = existing.find((item) => item.inquiryKey === inquiryKey);
+  if (!inquiry) return { error: "This booking is not open.", applied: false };
+  const operations = readOperations(inquiry.operations);
+  const result = acknowledgeAttention(operations, revisionId, at.toISOString());
+  if (!result.applied) return { error: null, applied: false };
+  const next = existing.map((item) =>
+    item.inquiryKey === inquiryKey ? { ...item, operations: result.operations } : item,
+  );
+  if (!writeRequests(JSON.stringify(next))) return { error: "Event details could not be saved.", applied: false };
+  return { error: null, applied: true };
+}
+
+export function acceptPendingRevision(inquiryKey: string) {
+  const existing = readInquiryRequests();
+  const inquiry = existing.find((item) => item.inquiryKey === inquiryKey);
+  const pending = pendingAgreement(inquiry?.agreements, inquiry?.agreedAgreementId);
+  const agreed = agreedAgreement(inquiry?.agreements, inquiry?.agreedAgreementId);
+  if (!inquiry || !pending || !agreed) return { error: "This revision is not ready to confirm." };
+  const timeChanged = pending.start !== agreed.start || pending.end !== agreed.end;
+  if (timeChanged) {
+    const calendar = existing.flatMap((item) => {
+      if (item.inquiryKey === inquiry.inquiryKey || item.calendarSecured !== true) return [];
+      const terms = agreedAgreement(item.agreements, item.agreedAgreementId);
+      if (!terms || item.artistId !== inquiry.artistId) return [];
+      const range = performanceRange({
+        date: item.date,
+        start: terms.start,
+        end: terms.end,
+        timeZone: terms.timeZone,
+        bufferMinutes: 0,
+      });
+      return range ? [{ artistId: item.artistId, bookingId: item.inquiryKey, start: range.start, end: range.end }] : [];
+    });
+    const open = timeChangeAvailable({
+      bookingId: inquiry.inquiryKey,
+      artistId: inquiry.artistId,
+      date: inquiry.date,
+      start: pending.start,
+      end: pending.end,
+      timeZone: pending.timeZone,
+      bufferMinutes: 0,
+      calendar,
+    });
+    if (!open.ok) return { error: open.error };
+  }
+  const next = existing.map((item) =>
+    item.inquiryKey === inquiryKey ? { ...item, agreedAgreementId: pending.id } : item,
+  );
+  if (!writeRequests(JSON.stringify(next))) return { error: "This revision is not ready to confirm." };
   return { error: null };
+}
+
+function bookingNotice() {
+  return supabasePublicConfigured()
+    ? null
+    : "This update is on the booking. Notifications are not connected.";
 }
 
 export function acceptInquiryQuote(inquiryKey: string, quoteId: string, now = new Date()) {

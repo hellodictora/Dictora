@@ -79,6 +79,34 @@ export function currentAgreement(versions: AgreementVersion[] | null | undefined
   return versions.reduce((latest, item) => (item.version > latest.version ? item : latest));
 }
 
+/** The terms in force. A newer unsigned revision stays a proposal until it is confirmed. */
+export function agreedAgreement(
+  versions: AgreementVersion[] | null | undefined,
+  agreedId?: string | null,
+) {
+  if (!versions?.length) return null;
+  if (agreedId) {
+    const chosen = versions.find((item) => item.id === agreedId);
+    if (chosen) return chosen;
+  }
+  const current = currentAgreement(versions);
+  if (!current || current.version === 1 || current.signatures.length >= 2) return current;
+  const earlier = versions.filter((item) => item.version < current.version);
+  if (!earlier.length) return current;
+  return earlier.reduce((latest, item) => (item.version > latest.version ? item : latest));
+}
+
+export function pendingAgreement(
+  versions: AgreementVersion[] | null | undefined,
+  agreedId?: string | null,
+) {
+  const current = currentAgreement(versions);
+  const agreed = agreedAgreement(versions, agreedId);
+  if (!current || !agreed || current.id === agreed.id) return null;
+  if (current.version > agreed.version && current.signatures.length < 2) return current;
+  return null;
+}
+
 export function agreementFromAcceptedQuote(input: {
   inquiryKey: string;
   service: string;

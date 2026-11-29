@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  acknowledgeAttention,
   applyOperations,
   emptyOperations,
   eventDetailsView,
   usableAddress,
+  withAttentionRevisions,
 } from "./event-details";
 
 const performance = {
@@ -13,6 +15,8 @@ const performance = {
   dateLabel: "Saturday, June 12, 2027",
   performanceLabel: "6:00 PM–8:00 PM Central Time",
   performanceStart: "18:00",
+  timeZone: "America/Chicago",
+  notificationsConfigured: false,
   viewer: "artist" as const,
 };
 
@@ -76,6 +80,36 @@ describe("confirmed event details", () => {
       times: [{ kind: "performance", time: "19:00" }],
     });
     expect(time.error).toBe("This time is not part of this service.");
+    const opened = withAttentionRevisions(
+      emptyOperations(),
+      { ...emptyOperations(), entrance: "Entrance B" },
+      "2026-11-29T22:00:00.000Z",
+    );
+    const changed = withAttentionRevisions(
+      opened,
+      { ...opened, entrance: "Entrance C" },
+      "2026-11-29T22:05:00.000Z",
+    );
+    const stale = acknowledgeAttention(changed, opened.revisions[0]!.id, "2026-11-29T22:06:00.000Z");
+    expect(stale.applied).toBe(false);
+    expect(stale.operations.entrance).toBe("Entrance C");
+    expect(stale.operations.revisions.every((item) => item.acknowledgedAt == null)).toBe(true);
+    const current = acknowledgeAttention(changed, changed.revisions.at(-1)!.id, "2026-11-29T22:07:00.000Z");
+    expect(current.applied).toBe(true);
+    expect(current.operations.revisions.at(-1)?.acknowledgedAt).toBe("2026-11-29T22:07:00.000Z");
+    const seen = eventDetailsView({
+      ...performance,
+      operations: changed,
+      timeZone: "America/Chicago",
+      notificationsConfigured: false,
+    });
+    expect(seen?.attention[0]).toMatchObject({
+      next: "Entrance C",
+      status: "Awaiting acknowledgment",
+      action: "Acknowledge entrance change.",
+    });
+    expect(seen?.notice).toBe("This update is on the booking. Notifications are not connected.");
+    expect(seen?.attention[0]?.localTime).toContain("2026");
     const saved = applyOperations("Ceremony strings", emptyOperations(), "artist", {
       setupNeeds: "Four chairs and stands.",
       times: [{ kind: "load-in", time: "16:30" }],

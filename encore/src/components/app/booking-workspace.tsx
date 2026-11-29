@@ -542,6 +542,13 @@ function GuestBookings() {
   useEffect(() => {
     setOpenedId(openedQuoteId());
   }, [tick]);
+  useEffect(() => {
+    const refresh = (event: StorageEvent) => {
+      if (event.key === "encore-inquiry-requests") setTick((value) => value + 1);
+    };
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, []);
   function answer(inquiryKey: string, kind: "answer" | "request" = "answer") {
     if (lock.current) return;
     const body = (drafts[inquiryKey] || "").trim();

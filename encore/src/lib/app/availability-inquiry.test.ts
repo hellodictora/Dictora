@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { agreementFromAcceptedQuote, proposeRevision } from "./agreement-review";
+import { emptyOperations } from "./event-details";
 import { directorySearchSchema } from "./artist-directory";
 import {
   createInquiryInbox,
@@ -12,8 +14,11 @@ import {
   artistNextStep,
   artistQueue,
   bookingStatusLabel,
+  acceptPendingRevision,
   bookingSummary,
   bookingTurn,
+  readInquiryRequests,
+  saveInquiryEventDetails,
   composeQuote,
   currentQuote,
   decideQuoteAcceptance,
@@ -490,5 +495,113 @@ describe("availability inquiry", () => {
       sentence: "Booking confirmed.",
       action: null,
     });
+  });
+
+  it("keeps the agreed terms until a time change clears the calendar", () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    const now = new Date("2026-11-29T18:00:00.000Z");
+    const agreed = agreementFromAcceptedQuote({
+      inquiryKey: "key-harbor",
+      service: "Ceremony strings",
+      date: "2027-06-12",
+      venue: "The Roosevelt, New Orleans",
+      start: "18:00",
+      end: "20:00",
+      timeZone: "America/Chicago",
+      setup: null,
+      included: ["Live string quartet"],
+      price: 2400,
+      currency: "USD",
+      now,
+    });
+    const pending = proposeRevision(agreed, "key-harbor", "21:00", 3000, now);
+    const open = proposeRevision(agreed, "key-harbor", "19:00", 2400, now);
+    expect(pending.ok && open.ok).toBe(true);
+    if (!pending.ok || !open.ok) return;
+    const quote = {
+      id: "quote-2",
+      version: 2,
+      service: "Ceremony strings",
+      start: "18:00",
+      end: "20:00",
+      timeZone: "America/Chicago",
+      included: ["Live string quartet"],
+      price: 2400,
+      currency: "USD",
+      expiresAt: null,
+      setup: null,
+      travel: null,
+      overtime: null,
+    };
+    const harbor: SavedInquiry = {
+      inquiryKey: "key-harbor",
+      artistId: "artist-harbor",
+      artistName: "Harbor Light Quartet",
+      artistSlug: "quartet",
+      guestName: "Guest",
+      date: "2027-06-12",
+      time: null,
+      location: "The Roosevelt, New Orleans",
+      guests: 75,
+      status: "confirmed",
+      preview: true,
+      calendarSecured: true,
+      messages: [],
+      acceptedQuote: quote,
+      agreements: [agreed, pending.version],
+      agreedAgreementId: agreed.id,
+      operations: emptyOperations(),
+    };
+    const otherAgreement = agreementFromAcceptedQuote({
+      inquiryKey: "key-other",
+      service: "Ceremony strings",
+      date: "2027-06-12",
+      venue: "The Roosevelt, New Orleans",
+      start: "20:30",
+      end: "22:00",
+      timeZone: "America/Chicago",
+      setup: null,
+      included: ["Live string quartet"],
+      price: 1800,
+      currency: "USD",
+      now,
+    });
+    const other: SavedInquiry = {
+      ...harbor,
+      inquiryKey: "key-other",
+      guestName: "Bea",
+      agreements: [otherAgreement],
+      agreedAgreementId: otherAgreement.id,
+      operations: emptyOperations(),
+    };
+    localStorage.setItem("encore-inquiry-requests", JSON.stringify([harbor, other]));
+    expect(bookingSummary(readInquiryRequests()[0]!, "guest")).toMatchObject({
+      timeLabel: "6:00 PM–8:00 PM Central Time",
+      total: 2400,
+    });
+    const blocked = acceptPendingRevision("key-harbor");
+    expect(blocked.error).toBe("This time is no longer open. Request another time.");
+    expect(readInquiryRequests().find((item) => item.inquiryKey === "key-harbor")?.agreedAgreementId).toBe(agreed.id);
+    const revised = readInquiryRequests().map((item) =>
+      item.inquiryKey === "key-harbor" ? { ...item, agreements: [agreed, open.version] } : item,
+    );
+    localStorage.setItem("encore-inquiry-requests", JSON.stringify(revised));
+    sessionStorage.removeItem("encore-inquiry-requests");
+    expect(acceptPendingRevision("key-harbor").error).toBeNull();
+    const confirmed = readInquiryRequests().find((item) => item.inquiryKey === "key-harbor");
+    expect(confirmed?.agreedAgreementId).toBe(open.version.id);
+    expect(bookingSummary(confirmed!, "guest")?.timeLabel).toBe("6:00 PM–7:00 PM Central Time");
+    const parking = saveInquiryEventDetails("key-harbor", "guest", { parking: "Valet stays on Roosevelt Way." });
+    expect(parking.error).toBeNull();
+    expect(readInquiryRequests().find((item) => item.inquiryKey === "key-harbor")?.operations?.revisions).toEqual([]);
+    const entrance = saveInquiryEventDetails("key-harbor", "guest", {
+      entrance: "Service entrance C, 200 Girod Street, New Orleans, LA",
+    });
+    expect(entrance.error).toBeNull();
+    expect(entrance.notice).toBe("This update is on the booking. Notifications are not connected.");
+    expect(readInquiryRequests().find((item) => item.inquiryKey === "key-harbor")?.operations?.revisions).toMatchObject([
+      { field: "Entrance", previous: "Not set", author: "Organizer", acknowledgedAt: null },
+    ]);
   });
 });

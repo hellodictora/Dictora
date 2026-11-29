@@ -49,6 +49,19 @@ const general: Activity[] = [
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+export const attentionFields = ["Entrance", "Arrival", "Day-of contact"] as const;
+export type AttentionField = (typeof attentionFields)[number];
+
+export type OperationalRevision = {
+  id: string;
+  field: AttentionField;
+  previous: string;
+  next: string;
+  author: "Organizer";
+  at: string;
+  acknowledgedAt: string | null;
+};
+
 export type EventOperations = {
   address: string;
   entrance: string;
@@ -58,6 +71,7 @@ export type EventOperations = {
   setupNeeds: string;
   arrival: string;
   schedule: { kind: Exclude<ScheduleKind, "performance" | "arrival">; time: string }[];
+  revisions: OperationalRevision[];
 };
 
 export type OperationsPatch = {
@@ -97,6 +111,19 @@ export type EventDetailsView = {
   arrivalAction: boolean;
   schedule: ScheduleRow[];
   fields: { kind: ScheduleKind; label: string }[];
+  attention: AttentionItem[];
+  notice: string | null;
+};
+
+export type AttentionItem = {
+  id: string;
+  field: AttentionField;
+  previous: string;
+  next: string;
+  author: "Organizer";
+  localTime: string;
+  status: "Awaiting acknowledgment" | "Acknowledged";
+  action: string | null;
 };
 
 export function emptyOperations(): EventOperations {
@@ -109,6 +136,7 @@ export function emptyOperations(): EventOperations {
     setupNeeds: "",
     arrival: "",
     schedule: [],
+    revisions: [],
   };
 }
 
@@ -159,7 +187,58 @@ export function readOperations(value: unknown): EventOperations {
     setupNeeds: text("setupNeeds", 1000),
     arrival: CLOCK.test(arrival) ? arrival : "",
     schedule,
+    revisions: readRevisions(record["revisions"]),
   };
+}
+
+export function withAttentionRevisions(previous: EventOperations, next: EventOperations, at: string) {
+  const revisions = [...previous.revisions];
+  const add = (field: AttentionField, before: string, after: string) => {
+    if (before === after) return;
+    revisions.push({
+      id: `rev-${revisions.length + 1}`,
+      field,
+      previous: before || "Not set",
+      next: after || "Not set",
+      author: "Organizer",
+      at,
+      acknowledgedAt: null,
+    });
+  };
+  add("Entrance", previous.entrance.trim(), next.entrance.trim());
+  add("Arrival", previous.arrival ? clockLabel(previous.arrival) : "", next.arrival ? clockLabel(next.arrival) : "");
+  add("Day-of contact", contactLabel(previous), contactLabel(next));
+  return { ...next, revisions };
+}
+
+/** A click records acknowledgment only for the revision id the screen still has. */
+export function acknowledgeAttention(operations: EventOperations, revisionId: string, at: string) {
+  const revision = operations.revisions.find((item) => item.id === revisionId);
+  const latest = revision
+    ? [...operations.revisions].reverse().find((item) => item.field === revision.field)
+    : undefined;
+  if (!revision || !latest || latest.id !== revision.id || latest.acknowledgedAt) {
+    return { operations, applied: false as const };
+  }
+  return {
+    applied: true as const,
+    operations: {
+      ...operations,
+      revisions: operations.revisions.map((item) =>
+        item.id === revisionId ? { ...item, acknowledgedAt: at } : item,
+      ),
+    },
+  };
+}
+
+export function bookingUpdateNotice(configured: boolean) {
+  if (!configured) {
+    return {
+      delivered: false as const,
+      reason: "This update is on the booking. Notifications are not connected.",
+    };
+  }
+  return { delivered: true as const, reason: null };
 }
 
 export function applyOperations(
@@ -218,8 +297,10 @@ export function eventDetailsView(input: {
   dateLabel: string;
   performanceLabel: string;
   performanceStart: string;
+  timeZone: string;
   operations: EventOperations;
   viewer: DetailViewer;
+  notificationsConfigured: boolean;
 }): EventDetailsView | null {
   if (!input.confirmed || !CLOCK.test(input.performanceStart)) return null;
   const activities = serviceActivities(input.service);
@@ -265,7 +346,85 @@ export function eventDetailsView(input: {
     fields: activities
       .filter((item) => item.owner === (input.viewer === "guest" ? "organizer" : "artist") && item.kind !== "performance")
       .map((item) => ({ kind: item.kind, label: item.label })),
+    attention: attentionItems(input.operations, input.viewer, input.timeZone),
+    notice: input.operations.revisions.length ? bookingUpdateNotice(input.notificationsConfigured).reason : null,
   };
+}
+
+function attentionItems(operations: EventOperations, viewer: DetailViewer, timeZone: string): AttentionItem[] {
+  const latest = new Map<AttentionField, OperationalRevision>();
+  for (const item of operations.revisions) latest.set(item.field, item);
+  const current = [...latest.values()];
+  if (viewer === "guest") return current.reverse().map((item) => attentionItem(item, timeZone, false));
+  const pending = current.filter((item) => !item.acknowledgedAt);
+  const actionable = pending.at(-1);
+  return pending.reverse().map((item) => attentionItem(item, timeZone, item.id === actionable?.id));
+}
+
+function attentionItem(item: OperationalRevision, timeZone: string, actionable: boolean): AttentionItem {
+  return {
+    id: item.id,
+    field: item.field,
+    previous: item.previous,
+    next: item.next,
+    author: item.author,
+    localTime: localUpdateTime(item.at, timeZone),
+    status: item.acknowledgedAt ? "Acknowledged" : "Awaiting acknowledgment",
+    action: actionable ? acknowledgeLabel(item.field) : null,
+  };
+}
+
+function acknowledgeLabel(field: AttentionField) {
+  if (field === "Entrance") return "Acknowledge entrance change.";
+  if (field === "Arrival") return "Acknowledge arrival change.";
+  return "Acknowledge day-of contact change.";
+}
+
+function readRevisions(value: unknown): OperationalRevision[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const field = row["field"];
+    const id = row["id"];
+    const previous = row["previous"];
+    const next = row["next"];
+    const at = row["at"];
+    if (typeof id !== "string" || typeof previous !== "string" || typeof next !== "string" || typeof at !== "string") {
+      return [];
+    }
+    if (field !== "Entrance" && field !== "Arrival" && field !== "Day-of contact") return [];
+    const acknowledgedAt = row["acknowledgedAt"];
+    return [
+      {
+        id,
+        field,
+        previous,
+        next,
+        author: "Organizer" as const,
+        at,
+        acknowledgedAt: typeof acknowledgedAt === "string" ? acknowledgedAt : null,
+      },
+    ];
+  });
+}
+
+function contactLabel(operations: EventOperations) {
+  return [operations.contactName.trim(), operations.contactPhone.trim()].filter(Boolean).join(" · ");
+}
+
+function localUpdateTime(iso: string, timeZone: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).format(date);
 }
 
 function rowFor(

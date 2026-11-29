@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { currentAgreement } from "@/lib/app/agreement-review";
+import { agreedAgreement } from "@/lib/app/agreement-review";
 import {
+  acknowledgeInquiryRevision,
   eventDateLabel,
   formatQuoteTime,
-  inquiryTurn,
   saveInquiryEventDetails,
   type BookingViewer,
   type SavedInquiry,
 } from "@/lib/app/availability-inquiry";
+import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 import {
   emptyOperations,
   eventDetailsView,
@@ -27,8 +28,8 @@ export function EventDetails({
   onUpdated: () => void;
 }) {
   const { t } = useLocale();
-  const agreement = currentAgreement(inquiry.agreements);
-  const confirmed = inquiryTurn(inquiry, viewer).confirmed;
+  const agreement = agreedAgreement(inquiry.agreements, inquiry.agreedAgreementId);
+  const confirmed = inquiry.status === "confirmed" && inquiry.calendarSecured === true;
   const view =
     agreement && confirmed
       ? eventDetailsView({
@@ -38,8 +39,10 @@ export function EventDetails({
           dateLabel: eventDateLabel(agreement.date || inquiry.date, agreement.timeZone),
           performanceLabel: formatQuoteTime(agreement),
           performanceStart: agreement.start,
+          timeZone: agreement.timeZone,
           operations: inquiry.operations ?? emptyOperations(),
           viewer,
+          notificationsConfigured: supabasePublicConfigured(),
         })
       : null;
   if (!view) return null;
@@ -49,6 +52,40 @@ export function EventDetails({
       <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
         {t("Visible to the organizer and the artist on this booking.")}
       </p>
+      {view.attention.length ? (
+        <div className="mt-5 grid max-w-3xl gap-4">
+          {view.notice ? <p className="text-sm text-muted-foreground">{t(view.notice)}</p> : null}
+          {view.attention.map((item) => (
+            <article key={item.id} data-revision={item.id} className="border-t border-border pt-4">
+              <h4 className="font-serif text-2xl">{t(item.field)}</h4>
+              <p className="mt-2 break-words text-lg">
+                {t("Previous")} {item.previous === "Not set" ? t("Not set") : item.previous}
+              </p>
+              <p className="break-words text-lg">
+                {t("New")} {item.next === "Not set" ? t("Not set") : item.next}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">{t(item.author)}</p>
+              <p className="text-sm text-muted-foreground">{item.localTime}</p>
+              <p data-revision-status={item.id} className="mt-2 text-base">
+                {t(item.status)}
+              </p>
+              {item.action ? (
+                <Button
+                  type="button"
+                  className="mt-3 h-11"
+                  data-acknowledge={item.id}
+                  onClick={() => {
+                    acknowledgeInquiryRevision(inquiry.inquiryKey, item.id);
+                    onUpdated();
+                  }}
+                >
+                  {t(item.action)}
+                </Button>
+              ) : null}
+            </article>
+          ))}
+        </div>
+      ) : null}
       <div className="mt-5 max-w-3xl">
         <p data-venue-name className="break-words font-serif text-4xl">
           {view.venueName}
@@ -169,7 +206,7 @@ function DetailForm({
   onUpdated: () => void;
 }) {
   const { t } = useLocale();
-  const agreement = currentAgreement(inquiry.agreements);
+  const agreement = agreedAgreement(inquiry.agreements, inquiry.agreedAgreementId);
   const operations = inquiry.operations ?? emptyOperations();
   const view = agreement
     ? eventDetailsView({
@@ -179,8 +216,10 @@ function DetailForm({
         dateLabel: "",
         performanceLabel: formatQuoteTime(agreement),
         performanceStart: agreement.start,
+        timeZone: agreement.timeZone,
         operations,
         viewer,
+        notificationsConfigured: supabasePublicConfigured(),
       })
     : null;
   const [address, setAddress] = useState(operations.address);

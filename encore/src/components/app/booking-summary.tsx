@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { currentAgreement } from "@/lib/app/agreement-review";
+import { currentAgreement, pendingAgreement } from "@/lib/app/agreement-review";
 import { bookingSummary, type BookingViewer, type SavedInquiry } from "@/lib/app/availability-inquiry";
 import { paymentAmounts } from "@/lib/app/booking-payment";
 import { useLocale } from "@/lib/app/locale";
@@ -25,6 +25,7 @@ export function BookingSummary({
   const { t } = useLocale();
   const summary = bookingSummary(inquiry, viewer);
   const payment = currentAgreement(inquiry.agreements)?.payment ?? null;
+  const pending = pendingAgreement(inquiry.agreements, inquiry.agreedAgreementId);
   const amounts = payment ? paymentAmounts(payment) : null;
   if (!summary) return null;
   return (
@@ -39,6 +40,11 @@ export function BookingSummary({
       <p data-event-time className="text-sm">
         {summary.timeLabel}
       </p>
+      {pending ? (
+        <p data-pending-revision className="max-w-2xl text-sm">
+          {t("The agreed terms stay in place while this revision is pending.")}
+        </p>
+      ) : null}
       <p data-venue className="break-words text-sm">
         {summary.venue}
       </p>

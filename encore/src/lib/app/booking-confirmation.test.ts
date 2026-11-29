@@ -3,6 +3,7 @@ import {
   confirmationCases,
   confirmBooking,
   emptyWorld,
+  timeChangeAvailable,
   performanceRange,
   simultaneousConfirmation,
   temporaryHolds,
@@ -180,5 +181,41 @@ describe("booking confirmation", () => {
     const second = confirmBooking(first.world, "60000000-0000-4000-8000-000000000002", "60000000-0000-4000-8000-0000000000b1");
     expect(second.result.outcome).toBe("confirmed");
     expect(second.world.calendar).toHaveLength(2);
+  });
+
+  it("rechecks the calendar before a performance time can change", () => {
+    const range = performanceRange({
+      date: "2027-06-12",
+      start: "18:00",
+      end: "20:00",
+      timeZone: "America/Chicago",
+      bufferMinutes: 0,
+    });
+    const taken = timeChangeAvailable({
+      bookingId: "harbor",
+      artistId: artist.artistId,
+      date: "2027-06-12",
+      start: "19:00",
+      end: "21:00",
+      timeZone: "America/Chicago",
+      bufferMinutes: 0,
+      calendar: range
+        ? [{ artistId: artist.artistId, bookingId: "other", start: range.start, end: range.end }]
+        : [],
+    });
+    expect(taken.ok).toBe(false);
+    const open = timeChangeAvailable({
+      bookingId: "harbor",
+      artistId: artist.artistId,
+      date: "2027-06-12",
+      start: "12:00",
+      end: "14:00",
+      timeZone: "America/Chicago",
+      bufferMinutes: 0,
+      calendar: range
+        ? [{ artistId: artist.artistId, bookingId: "other", start: range.start, end: range.end }]
+        : [],
+    });
+    expect(open.ok).toBe(true);
   });
 });

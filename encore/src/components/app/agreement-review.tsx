@@ -8,11 +8,18 @@ import {
   agreementToOpen,
   changePending,
   changeRequestBody,
+  agreedAgreement,
   currentAgreement,
   openedAgreementId,
+  pendingAgreement,
   type AgreementVersion,
 } from "@/lib/app/agreement-review";
-import { requestAgreementChange, reviseInquiryAgreement, type SavedInquiry } from "@/lib/app/availability-inquiry";
+import {
+  acceptPendingRevision,
+  requestAgreementChange,
+  reviseInquiryAgreement,
+  type SavedInquiry,
+} from "@/lib/app/availability-inquiry";
 import { useLocale } from "@/lib/app/locale";
 
 /** The agreement on the booking. A sample is labeled when no approved template or signing service is connected. */
@@ -93,6 +100,26 @@ export function AgreementReview({
         <p className="break-words text-sm">
           {t(viewer === agreement.reviewer ? "You need to review this version." : "The guest needs to review this version.")}
         </p>
+      ) : null}
+      {pendingAgreement(versions, inquiry.agreedAgreementId) &&
+      agreedAgreement(versions, inquiry.agreedAgreementId)?.id !== agreement.id ? (
+        <p className="break-words text-sm">{t("The agreed terms stay in place while this revision is pending.")}</p>
+      ) : null}
+      {viewer === "guest" &&
+      pendingAgreement(versions, inquiry.agreedAgreementId)?.id === agreement.id &&
+      (agreement.start !== agreedAgreement(versions, inquiry.agreedAgreementId)?.start ||
+        agreement.end !== agreedAgreement(versions, inquiry.agreedAgreementId)?.end) ? (
+        <Button
+          type="button"
+          className="h-11 w-full sm:w-auto sm:justify-self-start"
+          onClick={() => {
+            const result = acceptPendingRevision(inquiry.inquiryKey);
+            setError(result.error ?? "");
+            if (!result.error) onUpdated();
+          }}
+        >
+          {t("Confirm the new time")}
+        </Button>
       ) : null}
       <dl className="grid gap-3">
         {facts.map((fact) => (

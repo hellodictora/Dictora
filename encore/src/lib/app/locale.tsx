@@ -342,6 +342,21 @@ const spanish: Record<string, string> = {
   "Event details open when the booking is confirmed.":
     "Los detalles del evento se abren cuando la reserva está confirmada.",
   "Event details could not be saved.": "No se pudieron guardar los detalles del evento.",
+  Previous: "Anterior",
+  New: "Nuevo",
+  "Not set": "Sin definir",
+  "Awaiting acknowledgment": "Esperando confirmación",
+  Acknowledged: "Confirmado",
+  "Acknowledge entrance change.": "Confirmar el cambio de entrada.",
+  "Acknowledge arrival change.": "Confirmar el cambio de llegada.",
+  "Acknowledge day-of contact change.": "Confirmar el cambio de contacto del día.",
+  "This update is on the booking. Notifications are not connected.":
+    "Esta actualización está en la reserva. Las notificaciones no están conectadas.",
+  "The agreed terms stay in place while this revision is pending.":
+    "Los términos acordados siguen vigentes mientras esta revisión está pendiente.",
+  "Confirm the new time": "Confirmar el nuevo horario",
+  "This revision is not ready to confirm.": "Esta revisión todavía no se puede confirmar.",
+  "This booking is not open.": "Esta reserva no está abierta.",
 };
 export function translate(locale: Locale, value: string) {
   return locale === "es" ? (spanish[value] ?? spanishMain[value] ?? value) : value;

@@ -74,6 +74,29 @@ export function rangesOverlap(left: { start: string; end: string }, right: { sta
   return Date.parse(left.start) < Date.parse(right.end) && Date.parse(right.start) < Date.parse(left.end);
 }
 
+/** A proposed performance time is checked against the calendar before it replaces the agreed time. */
+export function timeChangeAvailable(input: {
+  bookingId: string;
+  artistId: string;
+  date: string;
+  start: string;
+  end: string;
+  timeZone: string;
+  bufferMinutes: number;
+  calendar: { artistId: string; bookingId: string; start: string; end: string }[];
+}) {
+  const range = performanceRange(input);
+  if (!range) return { ok: false as const, error: needsTimeMessage };
+  const taken = input.calendar.some(
+    (block) =>
+      block.artistId === input.artistId &&
+      block.bookingId !== input.bookingId &&
+      rangesOverlap(block, range),
+  );
+  if (taken) return { ok: false as const, error: takenMessage };
+  return { ok: true as const };
+}
+
 /** Encore does not keep a temporary hold, so there is nobody waiting and no expiry. */
 export function temporaryHolds(_world: ConfirmationWorld): [] {
   return [];
