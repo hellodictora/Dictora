@@ -23,11 +23,13 @@ export function NeedsReply({
   onBack,
   onSend,
   onQuote,
+  onUpdated,
 }: {
   inquiries: SavedInquiry[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   onBack: () => void;
+  onUpdated: () => void;
   onSend: (
     inquiryKey: string,
     kind: "question" | "unavailable",
@@ -79,7 +81,13 @@ export function NeedsReply({
       </div>
       <div className={selected ? "" : "hidden lg:block"}>
         {selected ? (
-          <RequestDetail inquiry={selected} onBack={onBack} onSend={onSend} onQuote={onQuote} />
+          <RequestDetail
+            inquiry={selected}
+            onBack={onBack}
+            onSend={onSend}
+            onQuote={onQuote}
+            onUpdated={onUpdated}
+          />
         ) : (
           <p className="text-sm text-muted-foreground">{t("Choose a request.")}</p>
         )}
@@ -93,9 +101,11 @@ function RequestDetail({
   onBack,
   onSend,
   onQuote,
+  onUpdated,
 }: {
   inquiry: SavedInquiry;
   onBack: () => void;
+  onUpdated: () => void;
   onSend: (
     inquiryKey: string,
     kind: "question" | "unavailable",
@@ -138,7 +148,7 @@ function RequestDetail({
         {t("Back")}
       </Button>
       {summary ? (
-        <BookingSummary inquiry={inquiry} viewer="artist" portrait={portrait}>
+        <BookingSummary inquiry={inquiry} viewer="artist" portrait={portrait} onUpdated={onUpdated}>
           {inquiry.messages.length ? (
             inquiry.messages.map((message) =>
               message.quote ? (

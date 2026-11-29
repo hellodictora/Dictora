@@ -1,3 +1,12 @@
+import {
+  agreementFromAcceptedQuote,
+  changePending,
+  currentAgreement,
+  proposeRevision,
+  readAgreements,
+  revisionNote,
+  type AgreementVersion,
+} from "./agreement-review";
 import { requestSchema } from "./marketplace";
 import { bookingStates, canTransition } from "./schemas";
 
@@ -289,6 +298,7 @@ export type SavedInquiry = {
   acceptedQuote?: QuoteVersion | null;
   /** True only after the confirmation operation secures the calendar slot. */
   calendarSecured?: boolean;
+  agreements?: AgreementVersion[];
 };
 
 export const sampleGuestName = "Guest";
@@ -305,8 +315,9 @@ export function needsArtistReply(inquiry: SavedInquiry) {
 
 export function artistNextStep(inquiry: SavedInquiry) {
   if (inquiry.status === "unavailable") return "Unavailable";
-  if (acceptedQuoteOf(inquiry) && !needsArtistReply(inquiry)) {
-    return bookingTurn(progressStatus(inquiry), "artist", inquiry.calendarSecured === true).sentence;
+  if (acceptedQuoteOf(inquiry)) {
+    const turn = inquiryTurn(inquiry, "artist");
+    if (turn.step === "Update the agreement" || !needsArtistReply(inquiry)) return turn.sentence;
   }
   if (needsArtistReply(inquiry)) return currentQuote(inquiry) ? "Revise quote" : "Reply";
   if (inquiry.status === "quoted" || currentQuote(inquiry)) return "Quote sent";
@@ -617,18 +628,59 @@ export function eventDateLabel(date: string, timeZone: string) {
   }).format(new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1, 18)));
 }
 
+export function inquiryTurn(inquiry: SavedInquiry, viewer: BookingViewer): BookingTurn {
+  const agreement = currentAgreement(inquiry.agreements);
+  if (agreement && changePending(inquiry.messages, agreement)) {
+    return viewer === "artist"
+      ? {
+          confirmed: false,
+          step: "Update the agreement",
+          sentence: "You update the agreement next.",
+          action: "Update the agreement",
+        }
+      : {
+          confirmed: false,
+          step: "Update the agreement",
+          sentence: "Waiting for a revised agreement.",
+          action: null,
+        };
+  }
+  if (agreement && agreement.version > 1 && agreement.signatures.length < 2) {
+    return viewer === agreement.reviewer
+      ? {
+          confirmed: false,
+          step: "Review agreement",
+          sentence: "You review this version next.",
+          action: "Review agreement",
+        }
+      : {
+          confirmed: false,
+          step: "Review agreement",
+          sentence: "Waiting for guest review of this version.",
+          action: null,
+        };
+  }
+  return bookingTurn(progressStatus(inquiry), viewer, inquiry.calendarSecured === true);
+}
+
 export function bookingSummary(inquiry: SavedInquiry, viewer: BookingViewer) {
   const quote = acceptedQuoteOf(inquiry);
   if (!quote) return null;
+  const agreement = currentAgreement(inquiry.agreements);
+  const timeSource = agreement
+    ? { start: agreement.start, end: agreement.end, timeZone: agreement.timeZone }
+    : quote;
+  const total = agreement ? agreement.price : quoteTotal(quote);
+  const currency = agreement?.currency ?? quote.currency;
   return {
     artistName: inquiry.artistName,
-    dateLabel: eventDateLabel(inquiry.date, quote.timeZone),
-    timeLabel: formatQuoteTime(quote),
+    dateLabel: eventDateLabel(inquiry.date, timeSource.timeZone),
+    timeLabel: formatQuoteTime(timeSource),
     venue: inquiry.location,
-    service: quote.service,
-    totalLabel: quoteMoney(quoteTotal(quote), quote.currency),
-    total: quoteTotal(quote),
-    turn: bookingTurn(progressStatus(inquiry), viewer, inquiry.calendarSecured === true),
+    service: agreement?.service ?? quote.service,
+    totalLabel: quoteMoney(total, currency),
+    total,
+    turn: inquiryTurn(inquiry, viewer),
   };
 }
 
@@ -658,11 +710,34 @@ export function decideQuoteAcceptance(
     return { records: existing, error: null };
   }
   return {
-    records: existing.map((item) =>
-      item.inquiryKey === inquiryKey
-        ? { ...item, acceptedQuoteId: quoteId, acceptedQuote: snapshot, status: "accepted" as const }
-        : item,
-    ),
+    records: existing.map((item) => {
+      if (item.inquiryKey !== inquiryKey) return item;
+      const agreements = item.agreements?.length
+        ? item.agreements
+        : [
+            agreementFromAcceptedQuote({
+              inquiryKey,
+              service: snapshot.service,
+              date: item.date,
+              venue: item.location,
+              start: snapshot.start,
+              end: snapshot.end,
+              timeZone: snapshot.timeZone,
+              setup: setupLabel(snapshot.setup),
+              included: snapshot.included,
+              price: quoteTotal(snapshot),
+              currency: snapshot.currency,
+              now,
+            }),
+          ];
+      return {
+        ...item,
+        acceptedQuoteId: quoteId,
+        acceptedQuote: snapshot,
+        status: "accepted" as const,
+        agreements,
+      };
+    }),
     error: null,
   };
 }
@@ -763,6 +838,7 @@ export function mergeInquiryRequests(existing: SavedInquiry[], entry: SavedInqui
         ...(prior.acceptedQuoteId ? { acceptedQuoteId: prior.acceptedQuoteId } : {}),
         ...(prior.acceptedQuote ? { acceptedQuote: prior.acceptedQuote } : {}),
         ...(prior.calendarSecured ? { calendarSecured: true } : {}),
+        ...(prior.agreements?.length ? { agreements: prior.agreements } : {}),
       }
     : entry;
   return [next, ...existing.filter((item) => item.inquiryKey !== entry.inquiryKey)];
@@ -806,6 +882,7 @@ export function readInquiryRequests(): SavedInquiry[] {
       const acceptedQuoteId = typeof item.acceptedQuoteId === "string" ? item.acceptedQuoteId : null;
       const acceptedQuote = readQuote(item.acceptedQuote) ?? null;
       const calendarSecured = item.calendarSecured === true;
+      const agreements = readAgreements(item.agreements);
       return [
         {
           ...item,
@@ -816,6 +893,7 @@ export function readInquiryRequests(): SavedInquiry[] {
           ...(acceptedQuoteId ? { acceptedQuoteId } : {}),
           ...(acceptedQuote ? { acceptedQuote } : {}),
           ...(calendarSecured ? { calendarSecured } : {}),
+          ...(agreements.length ? { agreements } : {}),
         },
       ];
     });
@@ -843,6 +921,50 @@ export function acceptInquiryQuote(inquiryKey: string, quoteId: string, now = ne
   if (decision.error) return decision;
   writeRequests(JSON.stringify(decision.records));
   return decision;
+}
+
+export function requestAgreementChange(
+  inquiryKey: string,
+  from: "guest" | "artist",
+  body: string,
+  now = new Date(),
+) {
+  return replyToInquiry(inquiryKey, {
+    id: crypto.randomUUID(),
+    at: now.toISOString(),
+    from,
+    kind: "request",
+    body,
+  });
+}
+
+export function reviseInquiryAgreement(inquiryKey: string, end: string, price: number, now = new Date()) {
+  const existing = readInquiryRequests();
+  const inquiry = existing.find((item) => item.inquiryKey === inquiryKey);
+  const agreement = currentAgreement(inquiry?.agreements);
+  if (!inquiry || !agreement) return { records: existing, error: "This agreement cannot be revised." };
+  const proposed = proposeRevision(agreement, inquiryKey, end, price, now);
+  if (!proposed.ok) return { records: existing, error: proposed.error };
+  const withVersion = existing.map((item) =>
+    item.inquiryKey === inquiryKey
+      ? { ...item, agreements: [...(item.agreements ?? []), proposed.version] }
+      : item,
+  );
+  const records = appendInquiryMessage(withVersion, inquiryKey, {
+    id: `${proposed.version.id}:note`,
+    at: now.toISOString(),
+    from: "artist",
+    kind: "answer",
+    body: revisionNote(proposed.version),
+  });
+  writeRequests(JSON.stringify(records));
+  return { records, error: null };
+}
+
+function setupLabel(term: { note: string; amount: number | null } | null) {
+  if (!term || (!term.note.trim() && term.amount == null)) return null;
+  if (term.amount == null) return term.note.trim();
+  return `${term.note.trim()} · ${quoteMoney(term.amount, "USD")}`.trim();
 }
 
 export function quoteLink(quoteId: string) {

@@ -599,36 +599,13 @@ function GuestBookings() {
             if (summary) {
               return (
                 <article key={request.inquiryKey} className="grid min-w-0 gap-3 py-5">
-                  <BookingSummary inquiry={request} viewer="guest" portrait={portrait}>
+                  <BookingSummary
+                    inquiry={request}
+                    viewer="guest"
+                    portrait={portrait}
+                    onUpdated={() => setTick((value) => value + 1)}
+                  >
                     {thread}
-                    {quote ? (
-                      <form
-                        className="grid gap-2"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          answer(request.inquiryKey, "request");
-                        }}
-                      >
-                        <label className="text-sm">
-                          {t("Request a change")}
-                          <textarea
-                            aria-label={t("Request a change")}
-                            value={drafts[request.inquiryKey] || ""}
-                            maxLength={4000}
-                            onChange={(event) =>
-                              setDrafts((current) => ({
-                                ...current,
-                                [request.inquiryKey]: event.target.value,
-                              }))
-                            }
-                            className="mt-2 min-h-20 w-full rounded-md border border-input bg-background p-3"
-                          />
-                        </label>
-                        <Button type="submit" variant="outline" className="h-11 w-full sm:w-auto">
-                          {t("Request a change")}
-                        </Button>
-                      </form>
-                    ) : null}
                   </BookingSummary>
                   <p className="break-all text-xs text-muted-foreground">{request.inquiryKey}</p>
                   {request.preview ? <p className="text-xs text-muted-foreground">{t("Preview")}</p> : null}

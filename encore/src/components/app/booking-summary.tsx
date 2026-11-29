@@ -1,12 +1,8 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  acceptedQuoteOf,
-  bookingSummary,
-  type BookingViewer,
-  type SavedInquiry,
-} from "@/lib/app/availability-inquiry";
+import { bookingSummary, type BookingViewer, type SavedInquiry } from "@/lib/app/availability-inquiry";
 import { useLocale } from "@/lib/app/locale";
+import { AgreementReview } from "./agreement-review";
 import { PersonFace } from "./person-face";
 
 /** The accepted quote is the summary. One sentence says who acts, and one action is theirs. */
@@ -14,17 +10,18 @@ export function BookingSummary({
   inquiry,
   viewer,
   portrait,
+  onUpdated,
   children,
 }: {
   inquiry: SavedInquiry;
   viewer: BookingViewer;
   portrait?: string | null;
+  onUpdated: () => void;
   children?: ReactNode;
 }) {
   const { t } = useLocale();
   const summary = bookingSummary(inquiry, viewer);
-  const quote = acceptedQuoteOf(inquiry);
-  if (!summary || !quote) return null;
+  if (!summary) return null;
   return (
     <section aria-label={t("Booking")} data-booking-summary={inquiry.inquiryKey} className="grid min-w-0 gap-2">
       <h2 className="flex min-w-0 items-center gap-3 font-serif text-3xl">
@@ -55,29 +52,20 @@ export function BookingSummary({
           className="mt-1 h-11 w-full sm:w-auto sm:justify-self-start"
           data-primary-action={summary.turn.action}
           onClick={() =>
-            document.getElementById(`agreement-${inquiry.inquiryKey}`)?.scrollIntoView({ block: "start" })
+            document
+              .getElementById(
+                summary.turn.action === "Update the agreement"
+                  ? `revise-${inquiry.inquiryKey}`
+                  : `agreement-${inquiry.inquiryKey}`,
+              )
+              ?.scrollIntoView({ block: "start" })
           }
         >
           {t(summary.turn.action)}
         </Button>
       ) : null}
       <div className="mt-4 divide-y divide-border border-y border-border">
-        <details id={`agreement-${inquiry.inquiryKey}`}>
-          <summary className="cursor-pointer py-3 text-sm font-medium">{t("Agreement")}</summary>
-          <div className="grid gap-1 pb-4 text-sm">
-            <p className="break-words">{summary.service}</p>
-            <p>{summary.dateLabel}</p>
-            <p>{summary.timeLabel}</p>
-            <p className="break-words">{summary.venue}</p>
-            <p>{summary.totalLabel}</p>
-            {quote.included.map((item) => (
-              <p key={item} className="break-words">
-                {t("Included")} · {item}
-              </p>
-            ))}
-            <p className="text-muted-foreground">{t("The agreement is not signed.")}</p>
-          </div>
-        </details>
+        <AgreementReview inquiry={inquiry} viewer={viewer} onUpdated={onUpdated} />
         <details>
           <summary className="cursor-pointer py-3 text-sm font-medium">{t("Payment history")}</summary>
           <p className="pb-4 text-sm text-muted-foreground">{t("No payments yet.")}</p>

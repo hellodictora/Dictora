@@ -156,6 +156,7 @@ function SampleArtistNeedsReply() {
                 );
                 setTick((value) => value + 1);
               }}
+              onUpdated={() => setTick((value) => value + 1)}
             />
           </div>
         ) : (
@@ -1076,6 +1077,7 @@ function ConnectedNeedsReply() {
           void send({ data: { threadId: thread.id, body, token: messageId } });
         }
       }}
+      onUpdated={() => undefined}
     />
   );
 }

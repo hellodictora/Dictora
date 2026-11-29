@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { usePhaseThree, usePhaseAction } from "./phase-three-hooks";
 import { useAppRole } from "./shell";
 import { draftAttorneyBrief } from "@/lib/app/phase-three.functions";
+import { factsFromContractTerms, openedAgreementId } from "@/lib/app/agreement-review";
 import { Empty } from "./states";
 export function ContractWorkspace({ bookingId }: { bookingId?: string }) {
   const { data } = usePhaseThree();
@@ -15,6 +16,13 @@ export function ContractWorkspace({ bookingId }: { bookingId?: string }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [openedId, setOpenedId] = useState<string | null>(null);
+  useEffect(() => {
+    const read = () => setOpenedId(openedAgreementId());
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
   const contracts = data.contracts
     .filter((c) => !bookingId || c.booking_id === bookingId)
     .filter((c) => role !== "attorney" || c.attorney_id === data.userId);
@@ -30,9 +38,26 @@ export function ContractWorkspace({ bookingId }: { bookingId?: string }) {
             (s) => s.contract_id === c.id && s.version === c.current_version,
           );
           const own = signatures.some((s) => s.user_id === data.userId);
+          const older = data.versions.find(
+            (v) => v.contract_id === c.id && v.id === openedId && v.version !== c.current_version,
+          );
+          const facts = factsFromContractTerms(version?.terms);
           return (
             <article key={c.id} className="py-5">
               <h2 className="font-serif text-2xl">Contract · version {c.current_version}</h2>
+              {older && signatures.length < 2 ? (
+                <p role="status" className="mt-3 break-words text-sm font-medium">
+                  You opened an earlier agreement. This is the version awaiting approval.
+                </p>
+              ) : null}
+              <dl className="mt-4 grid gap-3">
+                {facts.map((fact) => (
+                  <div key={fact.label} className="min-w-0">
+                    <dt className="text-sm text-muted-foreground">{fact.label}</dt>
+                    <dd className="break-words text-sm">{fact.value}</dd>
+                  </div>
+                ))}
+              </dl>
               <p className="mt-2 text-sm">
                 {c.review_status === "approved"
                   ? signatures.length === 2
@@ -61,6 +86,9 @@ export function ContractWorkspace({ bookingId }: { bookingId?: string }) {
                       <summary className="cursor-pointer text-xs">
                         Version {v.version} · {new Date(v.created_at).toLocaleDateString()}
                       </summary>
+                      <a className="mt-1 inline-block text-xs underline" href={`#agreement=${v.id}`}>
+                        Open this version
+                      </a>
                       <pre className="whitespace-pre-wrap break-words font-sans text-xs">
                         {v.body}
                       </pre>
@@ -122,6 +150,7 @@ export function ContractWorkspace({ bookingId }: { bookingId?: string }) {
                     });
                   }}
                 >
+                  <p className="text-sm">Attorney review for version {c.current_version}.</p>
                   <label className="block text-sm">
                     Review decision
                     <select
