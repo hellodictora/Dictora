@@ -4,13 +4,30 @@ import type { Json } from "@/integrations/supabase/types";
 import type { getCatalog } from "@/lib/app/data.functions";
 import { WishlistHeart } from "./wishlist-heart";
 import { useLocale } from "@/lib/app/locale";
-import { categories } from "@/lib/app/marketplace";
+import { categories, moneyLabel, priceUnitKey } from "@/lib/app/marketplace";
 export function mediaSource(media: Json) {
-  if (!Array.isArray(media)) return "";
-  const item = media[0];
-  return item && typeof item === "object" && !Array.isArray(item) && typeof item["src"] === "string"
-    ? item["src"]
-    : "";
+  return mediaPicture(media).src;
+}
+
+export function mediaPicture(media: Json) {
+  if (!Array.isArray(media)) return { src: "", crop: "mark" };
+  const item = media.find(
+    (entry) =>
+      entry &&
+      typeof entry === "object" &&
+      !Array.isArray(entry) &&
+      typeof entry["src"] === "string" &&
+      entry["playable"] !== "audio" &&
+      entry["playable"] !== "video",
+  );
+  if (!item || typeof item !== "object" || Array.isArray(item) || typeof item["src"] !== "string") {
+    return { src: "", crop: "mark" };
+  }
+  const crop = item["crop"];
+  return {
+    src: item["src"],
+    crop: crop === "face" || crop === "group" || crop === "mark" ? crop : "face",
+  };
 }
 export type CatalogArtist = Omit<Awaited<ReturnType<typeof getCatalog>>[number], "featured"> & {
   featured?: boolean;
@@ -36,12 +53,14 @@ export function ArtistGrid({
           : "grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-4"
       }
     >
-      {artists.map((a) => (
+      {artists.map((a) => {
+        const picture = mediaPicture(a.media);
+        return (
         <article
           key={a.id}
-          className={carousel ? "w-[72%] shrink-0 snap-start sm:w-auto" : undefined}
+          className={carousel ? "h-full w-[72%] shrink-0 snap-start sm:w-auto" : "h-full"}
         >
-          <div className="flex min-w-0 items-start gap-3">
+          <div className="flex h-full min-w-0 items-start gap-3">
             <Link
               to="/app/artists/$slug"
               params={{ slug: a.slug }}
@@ -49,18 +68,24 @@ export function ArtistGrid({
               className="shrink-0"
             >
               <img
-                src={mediaSource(a.media)}
+                src={picture.src}
                 alt=""
                 loading="lazy"
                 decoding="async"
                 width={64}
                 height={64}
-                className="size-12 rounded-full object-cover sm:size-14"
+                className={
+                  picture.crop === "group"
+                    ? "size-12 rounded-full bg-[#141210] object-cover object-[center_68%] sm:size-14"
+                    : picture.crop === "mark"
+                      ? "size-12 rounded-full bg-secondary object-cover sm:size-14"
+                      : "size-12 rounded-full object-cover object-center sm:size-14"
+                }
               />
             </Link>
-            <div className="min-w-0 flex-1">
+            <div className="flex h-full min-w-0 flex-1 flex-col">
               <div className="flex items-start gap-2">
-                <h3 className="min-w-0 flex-1 font-serif text-xl leading-snug">
+                <h3 className="min-w-0 flex-1 break-words font-serif text-xl leading-snug">
                   <Link to="/app/artists/$slug" params={{ slug: a.slug }}>
                     {a.stage_name}
                   </Link>
@@ -74,11 +99,14 @@ export function ArtistGrid({
                 </p>
               ) : null}
               <RosterMeta artist={a} />
-              <RosterPrice artist={a} locale={locale} />
+              <div className="mt-auto pt-2">
+                <RosterPrice artist={a} locale={locale} />
+              </div>
             </div>
           </div>
         </article>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -100,7 +128,7 @@ function RosterMeta({ artist }: { artist: CatalogArtist }) {
   return (
     <>
       {(service || neighborhood) && (
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 break-words text-sm text-muted-foreground">
           {service}
           {service && neighborhood ? " · " : ""}
           {neighborhood}
@@ -111,21 +139,16 @@ function RosterMeta({ artist }: { artist: CatalogArtist }) {
   );
 }
 
-function priceUnitLabel(unit: string | null | undefined, locale: string) {
-  if (unit === "guest") return locale === "es" ? "por invitado" : "per guest";
-  if (unit === "event") return locale === "es" ? "por evento" : "per event";
-  return "";
-}
-
 function RosterPrice({ artist, locale }: { artist: CatalogArtist; locale: string }) {
+  const { t } = useLocale();
   const priced = artist.packages.filter((item) => Number.isFinite(item.price));
   if (!priced.length) return null;
   const starting = priced.reduce((best, item) => (item.price < best.price ? item : best));
-  const unit = priceUnitLabel(starting.price_unit, locale);
+  const unit = priceUnitKey(starting.price_unit);
   return (
-    <p className="mt-2 font-serif text-lg">
-      {locale === "es" ? "Desde" : "From"} ${starting.price.toLocaleString()}
-      {unit ? ` ${unit}` : ""}
+    <p className="break-words font-serif text-lg leading-snug">
+      {locale === "es" ? "Desde" : "From"} {moneyLabel(starting.price)}
+      {unit ? ` ${t(unit)}` : ""}
     </p>
   );
 }

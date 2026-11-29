@@ -75,11 +75,28 @@ export function packageEstimate(price: number, unit: string, guests: number, add
   return price * (unit === "guest" ? guests : 1) + addOns.reduce((sum, value) => sum + value, 0);
 }
 export function moneyLabel(value: number) {
+  const amount = Number.isFinite(value) ? value : 0;
+  const whole = Math.round(amount * 100) % 100 === 0;
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
+    minimumFractionDigits: whole ? 0 : 2,
     maximumFractionDigits: 2,
-  }).format(value);
+  }).format(amount);
+}
+
+/** Hours as a count plus a singular or plural unit key. */
+export function durationParts(hours: number) {
+  if (!Number.isFinite(hours) || hours <= 0) return null;
+  const whole = Math.abs(hours - Math.round(hours)) < 0.001;
+  const count = whole ? Math.round(hours) : hours;
+  return { count, unit: count === 1 ? "hour" : "hours" };
+}
+
+export function priceUnitKey(unit: string | null | undefined) {
+  if (unit === "guest") return "per guest";
+  if (unit === "event") return "per event";
+  return "";
 }
 export function isPastBooking(status: string) {
   return status === "completed" || status === "cancelled";

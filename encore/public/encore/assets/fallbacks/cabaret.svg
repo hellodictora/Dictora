@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="cabaret">
+  <rect width="200" height="200" fill="#f4efe4"/>
+  <circle cx="100" cy="100" r="78" fill="none" stroke="#1c2434" stroke-width="3"/>
+  <circle cx="100" cy="100" r="62" fill="#1c2434"/>
+  <path d="M70 120 C 90 70, 130 70, 132 120" fill="none" stroke="#c6a15b" stroke-width="3" stroke-linecap="round"/><path d="M100 78 v44" fill="none" stroke="#c6a15b" stroke-width="3" stroke-linecap="round"/>
+</svg>

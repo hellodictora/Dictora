@@ -272,8 +272,9 @@ export function BookingCard({ artist, ask = true }: { artist: CatalogArtist; ask
             </p>
           ) : null}
           <Button
-            className="h-12 w-full"
+            className="h-auto min-h-12 w-full whitespace-normal px-4 py-3 text-center"
             type="submit"
+            data-inquiry-action=""
             disabled={!draft || pending || (!signedOut && role !== "client")}
           >
             {t(pending ? "Sending request…" : label)}

@@ -2,44 +2,54 @@ import { useState } from "react";
 import { Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useLocale } from "@/lib/app/locale";
 import { usePhaseAction } from "./phase-three-hooks";
 import { usePublicBrowse } from "./browse-context";
 import { SignInAction } from "./sign-in-action";
 export function FlagControl({
   kind,
   targetId,
-  compact = false,
+  label = "Report content",
 }: {
   kind: "review" | "media" | "message";
   targetId: string;
   compact?: boolean;
+  label?: string;
 }) {
   const publicView = usePublicBrowse();
+  const { t } = useLocale();
+  const named = label !== "Report content";
   return publicView ? (
-    <SignInAction label="Sign in to report content" icon={compact ? <Flag /> : undefined} />
+    <SignInAction label="Sign in to report content" icon={named ? undefined : <Flag />} block={named} />
   ) : (
-    <PrivateFlag kind={kind} targetId={targetId} />
+    <PrivateFlag kind={kind} targetId={targetId} label={t(label)} iconOnly={!named} />
   );
 }
 function PrivateFlag({
   kind,
   targetId,
+  label,
+  iconOnly,
 }: {
   kind: "review" | "media" | "message";
   targetId: string;
+  label: string;
+  iconOnly: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const action = usePhaseAction();
   return (
     <>
       <Button
+        type="button"
         variant="ghost"
-        size="icon"
-        aria-label="Report content"
-        title="Report content"
+        size={iconOnly ? "icon" : "default"}
+        className={iconOnly ? undefined : "h-auto w-full justify-start whitespace-normal"}
+        aria-label={label}
+        title={label}
         onClick={() => setOpen((v) => !v)}
       >
-        <Flag />
+        {iconOnly ? <Flag /> : label}
       </Button>
       {open && (
         <form

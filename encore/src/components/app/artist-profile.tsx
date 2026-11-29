@@ -1,20 +1,22 @@
 import { useLocale } from "@/lib/app/locale";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { recordArtistView } from "@/lib/app/phase-three.functions";
-import { Share2, ShieldCheck, Clock, Star, ChevronLeft, ChevronRight } from "lucide-react";
+import { MoreHorizontal, Pause, Play, ShieldCheck, Clock, Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { browseQuery } from "@/lib/app/public-queries";
-import { ArtistGrid, mediaSource, type CatalogArtist } from "./artist-grid";
+import { ArtistGrid, type CatalogArtist } from "./artist-grid";
 import { WishlistHeart } from "./wishlist-heart";
 import { BookingCard } from "./booking-card";
-import { categories, moneyLabel } from "@/lib/app/marketplace";
+import { categories, durationParts, moneyLabel, priceUnitKey } from "@/lib/app/marketplace";
 import { rememberedRoster, rosterDate } from "@/lib/app/artist-directory";
 import { FlagControl } from "./flag-control";
-import { shareEncore } from "@/lib/mobile";
 import { RichMedia } from "./rich-media";
 import { ShareMenu } from "./share-menu";
+import { playableKind, type MediaCrop } from "@/lib/app/roster-media";
+import { usePublicBrowse } from "./browse-context";
+import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 
 const PERFORMANCE = new Set(["music", "dj", "show", "cabaret", "magic", "host"]);
 
@@ -33,10 +35,9 @@ function serviceLabel(artist: ProfileArtist, t: (value: string) => string) {
   return artist.category?.trim() ?? "";
 }
 
-function priceUnit(unit: string | null | undefined, locale: string) {
-  if (unit === "guest") return locale === "es" ? "por invitado" : "per guest";
-  if (unit === "event") return locale === "es" ? "por evento" : "per event";
-  return "";
+function priceUnit(unit: string | null | undefined, t: (value: string) => string) {
+  const key = priceUnitKey(unit);
+  return key ? t(key) : "";
 }
 
 function responseLabel(minutes: number, locale: string) {
@@ -83,6 +84,7 @@ function returnToRoster() {
 
 export function ArtistProfile({ artist }: { artist: ProfileArtist }) {
   const { t, locale } = useLocale();
+  const preview = usePublicBrowse() && !supabasePublicConfigured();
   const record = useServerFn(recordArtistView);
   useEffect(() => {
     const key = `encore-view-${artist.id}`;
@@ -94,18 +96,11 @@ export function ArtistProfile({ artist }: { artist: ProfileArtist }) {
   const { data: market } = useSuspenseQuery(browseQuery());
   const catalog = market.artists;
   const [photo, setPhoto] = useState(0);
-  const [share, setShare] = useState("");
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
   const [ask, setAsk] = useState(true);
-  const images = Array.isArray(artist.media)
-    ? artist.media.flatMap((item) =>
-        item && typeof item === "object" && !Array.isArray(item) && typeof item["src"] === "string"
-          ? [item["src"]]
-          : [],
-      )
-    : [];
+  const pictures = readPictures(artist.media);
   const embeds = Array.isArray(artist.media)
     ? artist.media.flatMap((item) => {
         if (!item || typeof item !== "object" || Array.isArray(item)) return [];
@@ -126,7 +121,8 @@ export function ArtistProfile({ artist }: { artist: ProfileArtist }) {
   const starting = priced.length
     ? priced.reduce((best, item) => (item.price < best.price ? item : best))
     : null;
-  const unit = priceUnit(starting?.price_unit, locale);
+  const unit = priceUnit(starting?.price_unit, t);
+  const images = pictures.images;
   const included = strings(starting?.inclusions);
   const sharedIncluded = included.length
     ? included
@@ -171,12 +167,12 @@ export function ArtistProfile({ artist }: { artist: ProfileArtist }) {
     <section className="border-b border-border py-8">
       <h2 className="mb-5 font-serif text-3xl">{t("Portfolio")}</h2>
       <div className="grid gap-3 sm:grid-cols-2">
-        {extraImages.map((src, index) => (
+        {extraImages.map((image, index) => (
           <img
-            key={src}
-            src={src}
+            key={image.src}
+            src={image.src}
             alt={`${artist.stage_name} portfolio image ${index + 2}`}
-            className="aspect-[4/3] w-full rounded-md object-cover"
+            className={featuredClass(image.crop)}
           />
         ))}
       </div>
@@ -190,20 +186,21 @@ export function ArtistProfile({ artist }: { artist: ProfileArtist }) {
       </h2>
       <div className="space-y-5">
         {artist.packages.map((item) => {
-          const itemUnit = priceUnit(item.price_unit, locale);
+          const itemUnit = priceUnit(item.price_unit, t);
+          const length = durationParts(item.duration);
           const extras = strings(item.inclusions).filter((line) => !sharedIncluded.includes(line));
           return (
             <article key={item.id} className="rounded-md border border-border p-5">
               <div className="flex flex-wrap justify-between gap-3">
-                <h3 className="font-serif text-xl">{item.name}</h3>
-                <p>
+                <h3 className="min-w-0 break-words font-serif text-xl">{item.name}</h3>
+                <p className="break-words">
                   {moneyLabel(item.price)}
                   {itemUnit ? ` ${itemUnit}` : ""}
                 </p>
               </div>
-              {item.duration ? (
+              {length ? (
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {item.duration} {t("hours")}
+                  {length.count} {t(length.unit)}
                 </p>
               ) : null}
               {extras.length ? (
@@ -243,50 +240,73 @@ export function ArtistProfile({ artist }: { artist: ProfileArtist }) {
           {t("← All artists")}
         </Button>
         <div className="flex shrink-0 items-center gap-2">
-          <Button
-            variant="outline"
-            className="size-11 px-0 lg:h-9 lg:w-auto lg:px-4"
-            aria-label={t("Copy link")}
-            onClick={async () => {
-              try {
-                setShare(await shareEncore(artist.stage_name, `/app/artists/${artist.slug}`));
-              } catch {
-                setShare("Copy the page address to share this artist.");
-              }
-            }}
-          >
-            <Share2 />
-            <span className="max-lg:sr-only">{t("Copy link")}</span>
-          </Button>
           <ShareMenu compact title={artist.stage_name} path={`/app/artists/${artist.slug}`} />
           <WishlistHeart artistId={artist.id} name={artist.stage_name} />
-          <FlagControl compact kind="media" targetId={artist.id} />
+          <ProfileMore artistId={artist.id} />
         </div>
       </div>
-      {share ? (
-        <p role="status" className="mb-3 text-sm">
-          {share}
-        </p>
-      ) : null}
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <header>
+        <header className="lg:col-start-1 lg:row-start-1">
           {artist.foundingSlot ? (
             <p className="mb-3 text-sm font-medium text-primary">
               {t("Founding Artist #")}
               {artist.foundingSlot}
             </p>
           ) : null}
-          <h1 className="font-serif text-5xl leading-none sm:text-6xl">{artist.stage_name}</h1>
+          <h1 className="break-words font-serif text-5xl leading-none sm:text-6xl">{artist.stage_name}</h1>
           {service || neighborhood ? (
-            <p className="mt-4 text-sm text-[var(--encore-brass)]">
+            <p className="mt-4 break-words text-sm text-[var(--encore-brass)]">
               {service}
               {service && neighborhood ? " · " : ""}
               {neighborhood}
               {artist.featured ? ` · ${t("Encore Elite")}` : ""}
             </p>
           ) : null}
-          {short ? <p className="mt-4 max-w-2xl text-lg leading-snug">{short}</p> : null}
-          <div className="my-4 flex flex-wrap items-center gap-5 text-sm">
+          {starting ? (
+            <p className="mt-4 break-words font-serif text-3xl leading-tight">
+              {locale === "es" ? "Desde" : "From"} {moneyLabel(starting.price)}
+              {unit ? <span className="ml-2 break-words font-sans text-base text-muted-foreground"> {unit}</span> : null}
+            </p>
+          ) : null}
+        </header>
+        <div className="lg:col-start-1 lg:row-start-3">
+          {pictures.playable ? <PlaySample sample={pictures.playable} /> : null}
+          <div className="relative -mx-5 sm:mx-0">
+            <img
+              src={images[photo]?.src}
+              alt={`${artist.stage_name} gallery image ${photo + 1}`}
+              className={featuredClass(images[photo]?.crop)}
+            />
+            {images.length > 1 && (
+              <div className="absolute bottom-4 right-4 flex gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  aria-label={t("Previous photo")}
+                  onClick={() => setPhoto((index) => (index + images.length - 1) % images.length)}
+                >
+                  <ChevronLeft />
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  aria-label={t("Next photo")}
+                  onClick={() => setPhoto((index) => (index + 1) % images.length)}
+                >
+                  <ChevronRight />
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="lg:col-start-2 lg:row-start-1 lg:row-span-8 lg:self-start">
+          <BookingCard artist={artist} ask={ask} />
+        </div>
+        <div className="lg:col-start-1 lg:row-start-2">
+          {short ? <p className="max-w-2xl break-words text-lg leading-snug">{short}</p> : null}
+          <div className="my-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             <span className="flex items-center gap-1">
               <Star className="size-4" />
               {artist.rating} {t("· Catalog rating")}
@@ -304,48 +324,14 @@ export function ArtistProfile({ artist }: { artist: ProfileArtist }) {
                 : t("Response time not yet recorded")}
             </span>
           </div>
-          {starting ? (
-            <p className="font-serif text-3xl">
-              {locale === "es" ? "Desde" : "From"} {moneyLabel(starting.price)}
-              {unit ? <span className="ml-2 font-sans text-base text-muted-foreground">{unit}</span> : null}
-            </p>
-          ) : null}
           {sharedIncluded.length ? (
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed">
+            <p className="mt-3 max-w-2xl break-words text-sm leading-relaxed">
               <span className="font-medium">{t("Includes")}: </span>
               {sharedIncluded.join(", ")}
             </p>
           ) : null}
-        </header>
-        <BookingCard artist={artist} ask={ask} />
-      </div>
-      <div className="relative mt-8 -mx-5 sm:mx-0">
-        <img
-          src={images[photo] || mediaSource(artist.media)}
-          alt={`${artist.stage_name} gallery image ${photo + 1}`}
-          className="aspect-[16/9] max-h-72 w-full object-cover sm:max-h-[560px] sm:rounded-md"
-        />
-        {images.length > 1 && (
-          <div className="absolute bottom-4 right-4 flex gap-2">
-            <Button
-              variant="secondary"
-              size="icon"
-              aria-label={t("Previous photo")}
-              onClick={() => setPhoto((index) => (index + images.length - 1) % images.length)}
-            >
-              <ChevronLeft />
-            </Button>
-            <Button
-              variant="secondary"
-              size="icon"
-              aria-label={t("Next photo")}
-              onClick={() => setPhoto((index) => (index + 1) % images.length)}
-            >
-              <ChevronRight />
-            </Button>
-          </div>
-        )}
-      </div>
+        </div>
+        <div className="lg:col-start-1 lg:row-start-4">
       {about ? (
         <section className="mt-10 border-t border-border pt-8">
           <h2 className="font-serif text-3xl">{t("About")}</h2>
@@ -446,6 +432,11 @@ export function ArtistProfile({ artist }: { artist: ProfileArtist }) {
           ))}
         </section>
       ) : null}
+        </div>
+      </div>
+      <AvailabilityJump
+        label={preview ? "Preview request" : ask ? "Ask about availability" : "Request to book"}
+      />
       {similar.length ? (
         <section className="mt-10 pb-8">
           <h2 className="mb-6 font-serif text-3xl">{t("A similar kind of magic.")}</h2>
@@ -453,5 +444,160 @@ export function ArtistProfile({ artist }: { artist: ProfileArtist }) {
         </section>
       ) : null}
     </>
+  );
+}
+
+function featuredClass(crop: MediaCrop | undefined) {
+  if (crop === "group") return "aspect-[4/3] max-h-[560px] w-full bg-[#141210] object-contain sm:rounded-md";
+  if (crop === "mark") return "aspect-[4/3] max-h-[560px] w-full bg-secondary object-contain p-10 sm:rounded-md";
+  return "aspect-[4/3] max-h-[560px] w-full object-cover object-[center_35%] sm:rounded-md";
+}
+
+function readPictures(media: CatalogArtist["media"]) {
+  const images: { src: string; crop: MediaCrop }[] = [];
+  let playable: { src: string; title: string } | null = null;
+  if (!Array.isArray(media)) return { images, playable };
+  for (const item of media) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const src = item["src"];
+    if (typeof src !== "string" || !src) continue;
+    const marked = item["playable"];
+    const kind = marked === "audio" || marked === "video" ? marked : playableKind(src);
+    if (kind) {
+      if (!playable) {
+        const title = item["title"];
+        playable = { src, title: typeof title === "string" && title.trim() ? title : "Performance sample" };
+      }
+      continue;
+    }
+    const crop = item["crop"];
+    images.push({
+      src,
+      crop: crop === "group" || crop === "mark" || crop === "face" ? crop : "face",
+    });
+  }
+  return { images, playable };
+}
+
+function PlaySample({ sample }: { sample: { src: string; title: string } }) {
+  const { t } = useLocale();
+  const audio = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const action = playing ? "Pause" : "Play";
+  return (
+    <div className="mb-4 flex items-center gap-3">
+      <audio
+        ref={audio}
+        src={sample.src}
+        preload="none"
+        onEnded={() => setPlaying(false)}
+        onPause={() => setPlaying(false)}
+        onPlay={() => setPlaying(true)}
+      />
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11"
+        aria-label={`${t(action)} ${sample.title}`}
+        onClick={() => {
+          const element = audio.current;
+          if (!element) return;
+          if (element.paused) void element.play();
+          else element.pause();
+        }}
+      >
+        {playing ? <Pause /> : <Play />}
+        {t(action)}
+      </Button>
+      <p className="min-w-0 break-words text-sm">
+        <span className="font-medium">{sample.title}</span>
+      </p>
+    </div>
+  );
+}
+
+function ProfileMore({ artistId }: { artistId: string }) {
+  const { t } = useLocale();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        root.current?.querySelector("button")?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  return (
+    <div ref={root} className="relative">
+      <Button
+        type="button"
+        variant="outline"
+        className="size-11 px-0 lg:h-9 lg:w-auto lg:px-4"
+        aria-label={t("More")}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <MoreHorizontal />
+        <span className="max-lg:sr-only">{t("More")}</span>
+      </Button>
+      {open ? (
+        <div role="menu" className="absolute right-0 z-30 mt-2 w-56 rounded-md border border-border bg-background p-2 shadow-sm">
+          <FlagControl kind="media" targetId={artistId} label="Report profile" />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function AvailabilityJump({ label }: { label: string }) {
+  const { t } = useLocale();
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const narrow = window.matchMedia("(max-width: 1023px)");
+    const observer = new IntersectionObserver(() => place(), { threshold: [0, 0.45, 1] });
+    function place() {
+      const form = document.getElementById("book");
+      const action = form?.querySelector("[data-inquiry-action]");
+      if (!form || !action || !narrow.matches) {
+        setVisible(false);
+        return;
+      }
+      const actionRect = action.getBoundingClientRect();
+      const formRect = form.getBoundingClientRect();
+      const actionInView = actionRect.top < window.innerHeight - 8 && actionRect.bottom > 8;
+      const underButton = formRect.top < window.innerHeight - 72 && formRect.bottom > window.innerHeight - 150;
+      setVisible(!actionInView && !underButton);
+    }
+    function watch() {
+      observer.disconnect();
+      const action = document.querySelector("#book [data-inquiry-action]");
+      if (action) observer.observe(action);
+      place();
+    }
+    watch();
+    window.addEventListener("scroll", place, { passive: true });
+    narrow.addEventListener("change", watch);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", place);
+      narrow.removeEventListener("change", watch);
+    };
+  }, []);
+  if (!visible) return null;
+  return (
+    <div className="fixed inset-x-0 bottom-[4.75rem] z-40 px-4 lg:hidden">
+      <Button
+        type="button"
+        className="h-auto min-h-12 w-full whitespace-normal px-4 py-3 text-center"
+        onClick={() => document.getElementById("book")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+      >
+        {t(label)}
+      </Button>
+    </div>
   );
 }

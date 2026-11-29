@@ -1,4 +1,5 @@
 import { ACTS } from "../../../public/encore/encore-data.js";
+import { rosterImage } from "./roster-media";
 
 export { supabasePublicConfigured } from "./supabase-configured";
 
@@ -98,51 +99,7 @@ function rosterId(key: string) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
-/** Studio headshots. Scenery, blurs, and drawings are not used as a person's picture. */
-const FACE_POOL = Array.from({ length: 24 }, (_, index) => `studio-${String(index + 1).padStart(2, "0")}`).filter(
-  (name) => name !== "studio-03",
-);
-const FACE_FILES = new Set(FACE_POOL);
 export const previewBuyerPortrait = "/encore/assets/photos/studio-03.jpg";
-
-function faceFile(photo: string) {
-  const file = photo.split("/").pop()?.replace(/\.[a-z0-9]+$/i, "") ?? "";
-  if (!photo.endsWith(".jpg") || !FACE_FILES.has(file)) return "";
-  return file;
-}
-
-let portraits: Map<string, string> | null = null;
-
-function portraitMap() {
-  if (portraits) return portraits;
-  portraits = new Map();
-  const recent: string[] = [];
-  let cursor = 0;
-  const ranked = [...ACTS].sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id));
-  for (const act of ranked) {
-    const photo = act.photo.startsWith("/") ? act.photo : `/encore/${act.photo}`;
-    let chosen = faceFile(photo);
-    if (!chosen) {
-      chosen = FACE_POOL[cursor % FACE_POOL.length] || "studio-01";
-      for (let step = 0; step < FACE_POOL.length; step += 1) {
-        const face = FACE_POOL[(cursor + step) % FACE_POOL.length] || "studio-01";
-        if (!recent.includes(face)) {
-          chosen = face;
-          cursor = (cursor + step + 1) % FACE_POOL.length;
-          break;
-        }
-      }
-    }
-    recent.push(chosen);
-    if (recent.length > 8) recent.shift();
-    portraits.set(act.id, `/encore/assets/photos/${chosen}.jpg`);
-  }
-  return portraits;
-}
-
-export function portraitFor(id: string, photo: string) {
-  return portraitMap().get(id) || `/encore/assets/photos/${faceFile(photo) || "studio-01"}.jpg`;
-}
 
 function responseMinutes(responds: string | undefined) {
   if (!responds) return 120;
@@ -172,14 +129,24 @@ export function sampleBrowse() {
     const serviceDetails = (source.included || []).filter(
       (item) => typeof item === "string" && item.trim(),
     );
-    const hero = portraitFor(act.id, act.photo.startsWith("/") ? act.photo : `/encore/${act.photo}`);
-    const still = source.still
-      ? source.still.startsWith("/")
-        ? source.still
-        : `/encore/${source.still}`
-      : "";
-    const media = [{ src: hero, alt: act.name }];
-    if (still && still !== hero) media.push({ src: still, alt: samples[0]?.title || act.name });
+    const image = rosterImage(act.id, act.cat);
+    const media: {
+      src: string;
+      alt: string;
+      crop: "face" | "group" | "mark";
+      playable?: "audio";
+      title?: string;
+    }[] = [{ src: image.src, alt: act.name, crop: image.crop }];
+    const sampleTitle = samples[0]?.title;
+    if (act.id === "quartet" && sampleTitle) {
+      media.push({
+        src: "/encore/assets/audio/harbor-ceremony.wav",
+        alt: sampleTitle,
+        crop: "group",
+        playable: "audio",
+        title: sampleTitle,
+      });
+    }
     return {
       id,
       slug: act.id,
