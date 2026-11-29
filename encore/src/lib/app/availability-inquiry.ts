@@ -1,5 +1,5 @@
 import { requestSchema } from "./marketplace";
-import { canTransition } from "./schemas";
+import { bookingStates, canTransition } from "./schemas";
 
 /** Event details carried from the roster. A missing guest count means the directory default was never chosen. */
 export type RosterEvent = {
@@ -237,7 +237,7 @@ const SAVED_KEY = "encore-inquiry-saved";
 const RESUME_KEY = "encore-inquiry-resume";
 const REQUESTS_KEY = "encore-inquiry-requests";
 
-export type InquiryStatus = "requested" | "quoted" | "unavailable";
+export type InquiryStatus = "requested" | "quoted" | "accepted" | "unavailable";
 
 export type QuoteTerm = {
   label: "Setup" | "Travel" | "Overtime";
@@ -285,6 +285,10 @@ export type SavedInquiry = {
   messages: InquiryMessage[];
   directoryPrice?: number | null;
   acceptedQuoteId?: string | null;
+  /** Frozen copy of the quote the guest accepted. Later revisions do not replace it. */
+  acceptedQuote?: QuoteVersion | null;
+  /** True only after the confirmation operation secures the calendar slot. */
+  calendarSecured?: boolean;
 };
 
 export const sampleGuestName = "Guest";
@@ -301,6 +305,9 @@ export function needsArtistReply(inquiry: SavedInquiry) {
 
 export function artistNextStep(inquiry: SavedInquiry) {
   if (inquiry.status === "unavailable") return "Unavailable";
+  if (acceptedQuoteOf(inquiry) && !needsArtistReply(inquiry)) {
+    return bookingTurn(progressStatus(inquiry), "artist", inquiry.calendarSecured === true).sentence;
+  }
   if (needsArtistReply(inquiry)) return currentQuote(inquiry) ? "Revise quote" : "Reply";
   if (inquiry.status === "quoted" || currentQuote(inquiry)) return "Quote sent";
   return "Waiting on guest";
@@ -468,6 +475,163 @@ export function quoteAcceptedCopy() {
   return "Quote accepted. Accepting did not take a payment and did not confirm the booking. The next step is the contract.";
 }
 
+export type BookingViewer = "guest" | "artist";
+
+export type BookingTurn = {
+  confirmed: boolean;
+  step: string;
+  sentence: string;
+  action: string | null;
+};
+
+const pendingStep: Record<
+  string,
+  {
+    step: string;
+    actor: BookingViewer | "attorney" | "backend";
+    guest: string;
+    artist: string;
+    action: string | null;
+  }
+> = {
+  quoted: {
+    step: "Send a quote",
+    actor: "artist",
+    guest: "Waiting for a quote.",
+    artist: "You send a quote next.",
+    action: "Send a quote",
+  },
+  accepted: {
+    step: "Accept the quote",
+    actor: "guest",
+    guest: "You accept the quote next.",
+    artist: "Waiting for the guest to accept.",
+    action: "Accept the quote",
+  },
+  contract_pending: {
+    step: "Review agreement",
+    actor: "guest",
+    guest: "You review the agreement next.",
+    artist: "Waiting for guest review.",
+    action: "Review agreement",
+  },
+  attorney_review: {
+    step: "Attorney review",
+    actor: "attorney",
+    guest: "Waiting for attorney review.",
+    artist: "Waiting for attorney review.",
+    action: null,
+  },
+  signed: {
+    step: "Sign the agreement",
+    actor: "guest",
+    guest: "You sign the agreement next.",
+    artist: "Waiting for the guest to sign.",
+    action: "Sign the agreement",
+  },
+  paid_deposit: {
+    step: "Pay the deposit",
+    actor: "guest",
+    guest: "You pay the deposit next.",
+    artist: "Waiting for the deposit.",
+    action: "Pay the deposit",
+  },
+  confirmed: {
+    step: "Confirm the time",
+    actor: "backend",
+    guest: "The time still needs to be confirmed.",
+    artist: "The time still needs to be confirmed.",
+    action: null,
+  },
+};
+
+/** The next required status comes from the configured booking sequence. */
+export function nextRequiredStatus(status: string) {
+  if (!(bookingStates as readonly string[]).includes(status)) return null;
+  const from = status as (typeof bookingStates)[number];
+  const index = bookingStates.indexOf(from);
+  const to = bookingStates[index + 1];
+  if (!to || to === "cancelled" || to === "completed") return null;
+  return canTransition(from, to) ? to : null;
+}
+
+export function bookingTurn(
+  status: string,
+  viewer: BookingViewer,
+  calendarSecured: boolean,
+): BookingTurn {
+  if ((status === "confirmed" || status === "completed") && calendarSecured) {
+    return {
+      confirmed: true,
+      step: "Booking confirmed.",
+      sentence: "Booking confirmed.",
+      action: null,
+    };
+  }
+  if (status === "confirmed" || status === "completed") {
+    return {
+      confirmed: false,
+      step: "Confirm the time",
+      sentence: "The time still needs to be confirmed.",
+      action: null,
+    };
+  }
+  const pending = pendingStep[nextRequiredStatus(status) ?? ""];
+  if (!pending) {
+    return {
+      confirmed: false,
+      step: bookingStatusLabel(status),
+      sentence: status === "cancelled" ? "This booking was cancelled." : "The next step is still open.",
+      action: null,
+    };
+  }
+  return {
+    confirmed: false,
+    step: pending.step,
+    sentence: viewer === "guest" ? pending.guest : pending.artist,
+    action: pending.actor === viewer ? pending.action : null,
+  };
+}
+
+export function acceptedQuoteOf(inquiry: SavedInquiry): QuoteVersion | null {
+  if (inquiry.acceptedQuote) return inquiry.acceptedQuote;
+  if (!inquiry.acceptedQuoteId) return null;
+  return quotesOf(inquiry).find((quote) => quote.id === inquiry.acceptedQuoteId) ?? null;
+}
+
+function progressStatus(inquiry: SavedInquiry) {
+  if (!acceptedQuoteOf(inquiry)) return inquiry.status;
+  if (inquiry.status === "requested" || inquiry.status === "quoted") return "accepted";
+  return inquiry.status;
+}
+
+export function eventDateLabel(date: string, timeZone: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
+  const [year, month, day] = date.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1, 18)));
+}
+
+export function bookingSummary(inquiry: SavedInquiry, viewer: BookingViewer) {
+  const quote = acceptedQuoteOf(inquiry);
+  if (!quote) return null;
+  return {
+    artistName: inquiry.artistName,
+    dateLabel: eventDateLabel(inquiry.date, quote.timeZone),
+    timeLabel: formatQuoteTime(quote),
+    venue: inquiry.location,
+    service: quote.service,
+    totalLabel: quoteMoney(quoteTotal(quote), quote.currency),
+    total: quoteTotal(quote),
+    turn: bookingTurn(progressStatus(inquiry), viewer, inquiry.calendarSecured === true),
+  };
+}
+
 export function decideQuoteAcceptance(
   existing: SavedInquiry[],
   inquiryKey: string,
@@ -484,10 +648,20 @@ export function decideQuoteAcceptance(
     return { records: existing, error: "This quote expired. It cannot be accepted." };
   }
   if (state !== "current") return { records: existing, error: "This quote cannot be accepted." };
-  if (inquiry.acceptedQuoteId === quoteId) return { records: existing, error: null };
+  if (inquiry.status === "unavailable") {
+    return { records: existing, error: "This quote cannot be accepted." };
+  }
+  const source = quotesOf(inquiry).find((item) => item.id === quoteId);
+  const snapshot = source ? readQuote(source) : undefined;
+  if (!snapshot) return { records: existing, error: "This quote cannot be accepted." };
+  if (inquiry.acceptedQuoteId === quoteId && inquiry.acceptedQuote) {
+    return { records: existing, error: null };
+  }
   return {
     records: existing.map((item) =>
-      item.inquiryKey === inquiryKey ? { ...item, acceptedQuoteId: quoteId, status: item.status } : item,
+      item.inquiryKey === inquiryKey
+        ? { ...item, acceptedQuoteId: quoteId, acceptedQuote: snapshot, status: "accepted" as const }
+        : item,
     ),
     error: null,
   };
@@ -587,6 +761,8 @@ export function mergeInquiryRequests(existing: SavedInquiry[], entry: SavedInqui
           ? { directoryPrice: entry.directoryPrice ?? prior.directoryPrice ?? null }
           : {}),
         ...(prior.acceptedQuoteId ? { acceptedQuoteId: prior.acceptedQuoteId } : {}),
+        ...(prior.acceptedQuote ? { acceptedQuote: prior.acceptedQuote } : {}),
+        ...(prior.calendarSecured ? { calendarSecured: true } : {}),
       }
     : entry;
   return [next, ...existing.filter((item) => item.inquiryKey !== entry.inquiryKey)];
@@ -601,9 +777,10 @@ export function appendInquiryMessage(
   return existing.map((item) => {
     if (item.inquiryKey !== inquiryKey) return item;
     if (item.messages.some((saved) => saved.id === message.id)) return item;
+    const keepAccepted = item.status === "accepted" || Boolean(item.acceptedQuote);
     return {
       ...item,
-      status: status ?? item.status,
+      status: status === "unavailable" ? "unavailable" : keepAccepted ? item.status : (status ?? item.status),
       messages: [...item.messages, message],
     };
   });
@@ -616,7 +793,7 @@ export function readInquiryRequests(): SavedInquiry[] {
     const parsed = JSON.parse(raw) as SavedInquiry[];
     if (!Array.isArray(parsed)) return [];
     const seen = new Set<string>();
-    const statuses = new Set<InquiryStatus>(["requested", "quoted", "unavailable"]);
+    const statuses = new Set<InquiryStatus>(["requested", "quoted", "accepted", "unavailable"]);
     return parsed.flatMap((item) => {
       if (!item || !statuses.has(item.status) || typeof item.inquiryKey !== "string") return [];
       if (typeof item.artistId !== "string" || seen.has(item.inquiryKey)) return [];
@@ -627,6 +804,8 @@ export function readInquiryRequests(): SavedInquiry[] {
           ? item.directoryPrice
           : null;
       const acceptedQuoteId = typeof item.acceptedQuoteId === "string" ? item.acceptedQuoteId : null;
+      const acceptedQuote = readQuote(item.acceptedQuote) ?? null;
+      const calendarSecured = item.calendarSecured === true;
       return [
         {
           ...item,
@@ -635,6 +814,8 @@ export function readInquiryRequests(): SavedInquiry[] {
           messages,
           ...(directoryPrice != null ? { directoryPrice } : {}),
           ...(acceptedQuoteId ? { acceptedQuoteId } : {}),
+          ...(acceptedQuote ? { acceptedQuote } : {}),
+          ...(calendarSecured ? { calendarSecured } : {}),
         },
       ];
     });

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/app/locale";
 import {
   artistNextStep,
+  bookingSummary,
   currentQuote,
   eventTimeLabel,
   needsArtistReply,
@@ -10,7 +11,10 @@ import {
   type QuoteVersion,
   type SavedInquiry,
 } from "@/lib/app/availability-inquiry";
+import { sampleBrowse } from "@/lib/app/sample-catalog";
+import { mediaSource } from "./artist-grid";
 import { QuoteForm, QuoteThreadLine } from "./inquiry-quote";
+import { BookingSummary } from "./booking-summary";
 
 export function NeedsReply({
   inquiries,
@@ -42,7 +46,9 @@ export function NeedsReply({
           {waiting} {t(waiting === 1 ? "request needs a reply" : "requests need a reply")}
         </p>
         <div className="mt-3 divide-y divide-border border-y border-border">
-          {inquiries.map((inquiry) => (
+          {inquiries.map((inquiry) => {
+            const summary = bookingSummary(inquiry, "artist");
+            return (
             <button
               key={inquiry.inquiryKey}
               type="button"
@@ -52,7 +58,9 @@ export function NeedsReply({
             >
               <span className="block font-serif text-2xl">{inquiry.guestName}</span>
               <span className="mt-1 block text-sm">
-                {inquiry.date} · {t(eventTimeLabel(inquiry.time))}
+                {summary
+                  ? `${summary.dateLabel} · ${summary.timeLabel}`
+                  : `${inquiry.date} · ${t(eventTimeLabel(inquiry.time))}`}
               </span>
               <span className="mt-1 block break-words text-sm">{inquiry.location}</span>
               {inquiry.guests != null ? (
@@ -65,7 +73,8 @@ export function NeedsReply({
                 {inquiry.inquiryKey}
               </span>
             </button>
-          ))}
+            );
+          })}
         </div>
       </div>
       <div className={selected ? "" : "hidden lg:block"}>
@@ -102,6 +111,10 @@ function RequestDetail({
   const lock = useRef(false);
   const actions = useRef<HTMLDivElement>(null);
   const quoted = currentQuote(inquiry);
+  const summary = bookingSummary(inquiry, "artist");
+  const portrait = mediaSource(
+    sampleBrowse().artists.find((item) => item.slug === inquiry.artistSlug)?.media ?? null,
+  );
   useEffect(() => {
     if (!quoting) actions.current?.scrollIntoView({ block: "end" });
   }, [quoting]);
@@ -124,18 +137,38 @@ function RequestDetail({
       <Button type="button" variant="ghost" className="mb-3 h-11 px-0 lg:hidden" onClick={onBack}>
         {t("Back")}
       </Button>
-      <h2 className="font-serif text-3xl">{inquiry.guestName}</h2>
-      <p className="mt-3 text-sm">
-        {inquiry.date} · {t(eventTimeLabel(inquiry.time))}
-      </p>
-      <p className="mt-1 break-words text-sm">{inquiry.location}</p>
-      {inquiry.guests != null ? (
-        <p className="mt-1 text-sm">
-          {inquiry.guests} {t("guests")}
-        </p>
+      {summary ? (
+        <BookingSummary inquiry={inquiry} viewer="artist" portrait={portrait}>
+          {inquiry.messages.length ? (
+            inquiry.messages.map((message) =>
+              message.quote ? (
+                <QuoteThreadLine key={message.id} inquiry={inquiry} quote={message.quote} now={new Date()} />
+              ) : (
+                <ThreadLine key={message.id} inquiry={inquiry} message={message} />
+              ),
+            )
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("No message with the request.")}</p>
+          )}
+        </BookingSummary>
       ) : null}
-      <p className="mt-1 text-sm font-medium">{t(artistNextStep(inquiry))}</p>
+      {summary ? null : <h2 className="font-serif text-3xl">{inquiry.guestName}</h2>}
+      {summary ? null : (
+        <>
+          <p className="mt-3 text-sm">
+            {inquiry.date} · {t(eventTimeLabel(inquiry.time))}
+          </p>
+          <p className="mt-1 break-words text-sm">{inquiry.location}</p>
+          {inquiry.guests != null ? (
+            <p className="mt-1 text-sm">
+              {inquiry.guests} {t("guests")}
+            </p>
+          ) : null}
+          <p className="mt-1 text-sm font-medium">{t(artistNextStep(inquiry))}</p>
+        </>
+      )}
       <p className="mt-1 break-all text-xs text-muted-foreground">{inquiry.inquiryKey}</p>
+      {summary ? null : (
       <div aria-label={t("Conversation")} className="mt-6 space-y-4 border-t border-border pt-4">
         {inquiry.messages.length ? (
           inquiry.messages.map((message) =>
@@ -149,7 +182,8 @@ function RequestDetail({
           <p className="text-sm text-muted-foreground">{t("No message with the request.")}</p>
         )}
       </div>
-      {quoting ? (
+      )}
+      {summary ? null : quoting ? (
         <QuoteForm
           inquiry={inquiry}
           onCancel={() => setQuoting(false)}

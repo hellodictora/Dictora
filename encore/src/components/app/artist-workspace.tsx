@@ -30,6 +30,7 @@ import type { MarketData } from "@/lib/app/marketplace.queries";
 import { useLocale } from "@/lib/app/locale";
 import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 import { ConfirmationFixtures, useConfirmationFixtures } from "./confirmation-fixtures";
+import { ArtistCalendar } from "./booking-summary";
 import { mediaSource } from "./artist-grid";
 import { PersonFace } from "./person-face";
 import { sendMessage } from "@/lib/app/marketplace.functions";
@@ -107,6 +108,11 @@ function SampleArtistNeedsReply() {
           </Button>
         ))}
       </div>
+      {artist ? (
+        <div className={selected ? "max-lg:hidden" : ""}>
+          <ArtistCalendar inquiries={inquiries} />
+        </div>
+      ) : null}
       {artist ? (
         inquiries.length ? (
           <div className="mt-8">

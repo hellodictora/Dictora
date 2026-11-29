@@ -16,12 +16,15 @@ import { isPastBooking, moneyLabel } from "@/lib/app/marketplace";
 import {
   acceptInquiryQuote,
   bookingStatusLabel,
+  bookingSummary,
+  bookingTurn,
   currentQuote,
   eventTimeLabel,
   openedQuoteId,
   readInquiryRequests,
   replyToInquiry,
 } from "@/lib/app/availability-inquiry";
+import { BookingSummary } from "./booking-summary";
 import { GuestQuote, QuoteThreadLine } from "./inquiry-quote";
 import { mediaSource } from "./artist-grid";
 import { PersonFace } from "./person-face";
@@ -119,6 +122,15 @@ function BookingRow({ booking }: { booking: Booking }) {
   const confirmTime = useServerFn(confirmBookingTime);
   const isClient = role === "client" && booking.client_id === data.userId;
   const isArtist = role === "artist" && booking.artists?.user_id === data.userId;
+  const turn = bookingTurn(
+    booking.status,
+    isArtist ? "artist" : "guest",
+    booking.status === "confirmed" || booking.status === "completed",
+  );
+  const onScreenAction =
+    turn.action === "Review agreement" ||
+    turn.action === "Sign the agreement" ||
+    turn.action === "Pay the deposit";
   const thread = data.threads.find((t) => t.booking_id === booking.id);
   const changes = data.changes.filter((c) => c.booking_id === booking.id);
   const artist = booking.artists?.stage_name || t("Artist");
@@ -165,7 +177,26 @@ function BookingRow({ booking }: { booking: Booking }) {
         {booking.packages?.name ? ` · ${booking.packages.name}` : ""} · {booking.guests} {t("guests")}
         {booking.event_time ? ` · ${booking.event_time}` : ""}
       </p>
-      {booking.status === "confirmed" && <CalendarExport bookingId={booking.id} />}
+      <p data-next-step className="mt-3 text-sm">
+        {t(turn.sentence)}
+      </p>
+      {onScreenAction ? (
+        <Button
+          type="button"
+          className="mt-3 h-11"
+          data-primary-action={turn.action}
+          onClick={() =>
+            document
+              .getElementById(
+                turn.action === "Pay the deposit" ? `payment-${booking.id}` : `agreement-${booking.id}`,
+              )
+              ?.scrollIntoView({ block: "start" })
+          }
+        >
+          {t(turn.action ?? "")}
+        </Button>
+      ) : null}
+      {turn.confirmed && <CalendarExport bookingId={booking.id} />}
       <p className="mt-3 font-serif text-2xl">
         {booking.pricing_ready ? moneyLabel(booking.total || 0) : moneyLabel(savedPrice.subtotal)}
       </p>
@@ -215,10 +246,14 @@ function BookingRow({ booking }: { booking: Booking }) {
           </li>
         ))}
       </ol>
-      {!["requested", "quoted", "cancelled"].includes(booking.status) && (
-        <ContractWorkspace bookingId={booking.id} />
-      )}
-      <BookingPaymentSteps deposit={savedPrice.provisionalDeposit} subtotal={savedPrice.subtotal} />
+      <div id={`agreement-${booking.id}`}>
+        {!["requested", "quoted", "cancelled"].includes(booking.status) && (
+          <ContractWorkspace bookingId={booking.id} />
+        )}
+      </div>
+      <div id={`payment-${booking.id}`}>
+        <BookingPaymentSteps deposit={savedPrice.provisionalDeposit} subtotal={savedPrice.subtotal} />
+      </div>
       <EncoreProtection />
       {booking.status === "confirmed" && (
         <EventDay
@@ -541,16 +576,69 @@ function GuestBookings() {
             const last = request.messages.at(-1);
             const waiting = last?.from === "artist" && last.kind === "question";
             const quote = currentQuote(request);
+            const portrait = mediaSource(
+              sampleBrowse().artists.find((item) => item.slug === request.artistSlug)?.media ?? null,
+            );
+            const summary = bookingSummary(request, "guest");
+            const thread = (
+              <>
+                {request.messages.map((message) =>
+                  message.quote ? (
+                    <QuoteThreadLine key={message.id} inquiry={request} quote={message.quote} now={now} />
+                  ) : (
+                    <p key={message.id} className="break-words text-sm">
+                      <span className="font-medium">
+                        {message.from === "guest" ? t("You") : request.artistName}
+                      </span>
+                      <span className="mt-1 block">{message.body}</span>
+                    </p>
+                  ),
+                )}
+              </>
+            );
+            if (summary) {
+              return (
+                <article key={request.inquiryKey} className="grid min-w-0 gap-3 py-5">
+                  <BookingSummary inquiry={request} viewer="guest" portrait={portrait}>
+                    {thread}
+                    {quote ? (
+                      <form
+                        className="grid gap-2"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          answer(request.inquiryKey, "request");
+                        }}
+                      >
+                        <label className="text-sm">
+                          {t("Request a change")}
+                          <textarea
+                            aria-label={t("Request a change")}
+                            value={drafts[request.inquiryKey] || ""}
+                            maxLength={4000}
+                            onChange={(event) =>
+                              setDrafts((current) => ({
+                                ...current,
+                                [request.inquiryKey]: event.target.value,
+                              }))
+                            }
+                            className="mt-2 min-h-20 w-full rounded-md border border-input bg-background p-3"
+                          />
+                        </label>
+                        <Button type="submit" variant="outline" className="h-11 w-full sm:w-auto">
+                          {t("Request a change")}
+                        </Button>
+                      </form>
+                    ) : null}
+                  </BookingSummary>
+                  <p className="break-all text-xs text-muted-foreground">{request.inquiryKey}</p>
+                  {request.preview ? <p className="text-xs text-muted-foreground">{t("Preview")}</p> : null}
+                </article>
+              );
+            }
             return (
               <article key={request.inquiryKey} className="grid min-w-0 gap-3 py-5">
                 <h2 className="flex min-w-0 items-center gap-3 break-words font-serif text-2xl">
-                  <PersonFace
-                    src={mediaSource(
-                      sampleBrowse().artists.find((item) => item.slug === request.artistSlug)?.media ??
-                        null,
-                    )}
-                    name={request.artistName}
-                  />
+                  <PersonFace src={portrait} name={request.artistName} />
                   <span className="min-w-0">{request.artistName}</span>
                 </h2>
                 {quote ? (
@@ -583,20 +671,7 @@ function GuestBookings() {
                 {request.preview ? (
                   <p className="text-xs text-muted-foreground">{t("Preview")}</p>
                 ) : null}
-                <div className="min-w-0 space-y-3">
-                  {request.messages.map((message) =>
-                    message.quote ? (
-                      <QuoteThreadLine key={message.id} inquiry={request} quote={message.quote} now={now} />
-                    ) : (
-                      <p key={message.id} className="break-words text-sm">
-                        <span className="font-medium">
-                          {message.from === "guest" ? t("You") : request.artistName}
-                        </span>
-                        <span className="mt-1 block">{message.body}</span>
-                      </p>
-                    ),
-                  )}
-                </div>
+                <div className="min-w-0 space-y-3">{thread}</div>
                 {quote ? (
                   <form
                     className="grid gap-2"

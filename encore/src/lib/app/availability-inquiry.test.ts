@@ -12,6 +12,8 @@ import {
   artistNextStep,
   artistQueue,
   bookingStatusLabel,
+  bookingSummary,
+  bookingTurn,
   composeQuote,
   currentQuote,
   decideQuoteAcceptance,
@@ -371,10 +373,122 @@ describe("availability inquiry", () => {
     const accepted = decideQuoteAcceptance([inquiry], inquiry.inquiryKey, "quote-2", now);
     expect(accepted.error).toBeNull();
     expect(accepted.records[0]?.acceptedQuoteId).toBe("quote-2");
-    expect(accepted.records[0]?.status).toBe("quoted");
+    expect(accepted.records[0]?.acceptedQuote?.price).toBe(3300);
+    expect(accepted.records[0]?.status).toBe("accepted");
     expect(bookingStatusLabel(accepted.records[0]!.status)).not.toBe("Confirmed");
     expect(quoteActionCopy()).toBe(
       "Accepting this quote does not take a payment and does not confirm the booking. The next step is the contract.",
     );
+  });
+
+  it("uses the accepted quote for the booking summary and names the pending step", () => {
+    const now = new Date("2026-11-29T18:00:00.000Z");
+    const first = composeQuote(
+      {
+        ...draftFromQuote(null),
+        service: "Two-hour performance",
+        start: "16:00",
+        end: "18:00",
+        timeZone: "America/Chicago",
+        included: "Live string quartet",
+        price: "1800",
+        currency: "USD",
+      },
+      1,
+      "quote-1",
+      now,
+    );
+    const revised = composeQuote(
+      {
+        ...draftFromQuote(first.ok ? first.quote : null),
+        service: "Ceremony strings",
+        start: "18:00",
+        end: "20:00",
+        price: "2400",
+      },
+      2,
+      "quote-2",
+      now,
+    );
+    expect(first.ok && revised.ok).toBe(true);
+    if (!first.ok || !revised.ok) return;
+    const inquiry: SavedInquiry = {
+      inquiryKey: "key-harbor",
+      artistId: "artist-harbor",
+      artistName: "Harbor Light Quartet",
+      artistSlug: "quartet",
+      guestName: "Guest",
+      date: "2027-06-12",
+      time: null,
+      location: "The Roosevelt, New Orleans",
+      guests: 75,
+      status: "quoted",
+      preview: true,
+      messages: [
+        {
+          id: "quote-1",
+          at: now.toISOString(),
+          from: "artist",
+          kind: "quote",
+          body: "First",
+          quote: first.quote,
+        },
+        {
+          id: "quote-2",
+          at: now.toISOString(),
+          from: "artist",
+          kind: "quote",
+          body: "Revised",
+          quote: revised.quote,
+        },
+      ],
+    };
+    const accepted = decideQuoteAcceptance([inquiry], inquiry.inquiryKey, "quote-2", now);
+    const saved = accepted.records[0];
+    expect(saved?.acceptedQuote?.id).toBe("quote-2");
+    revised.quote.price = 1;
+    expect(saved?.acceptedQuote?.price).toBe(2400);
+    expect(saved).toBeTruthy();
+    if (!saved) return;
+    const guest = bookingSummary(saved, "guest");
+    const artist = bookingSummary(saved, "artist");
+    expect(guest?.artistName).toBe("Harbor Light Quartet");
+    expect(guest?.dateLabel).toBe("Saturday, June 12, 2027");
+    expect(guest?.timeLabel).toBe("6:00 PM–8:00 PM Central Time");
+    expect(guest?.venue).toBe("The Roosevelt, New Orleans");
+    expect(guest?.service).toBe("Ceremony strings");
+    expect(guest?.total).toBe(2400);
+    expect(guest?.turn.confirmed).toBe(false);
+    expect(guest?.turn.step).toBe("Review agreement");
+    expect(guest?.turn.sentence).toBe("You review the agreement next.");
+    expect(guest?.turn.action).toBe("Review agreement");
+    expect(artist?.turn.sentence).toBe("Waiting for guest review.");
+    expect(artist?.turn.action).toBeNull();
+    expect(artist?.turn.step).toBe("Review agreement");
+    expect(artistNextStep(saved)).toBe("Waiting for guest review.");
+    const later = appendInquiryMessage(
+      [saved],
+      saved.inquiryKey,
+      {
+        id: "quote-3",
+        at: now.toISOString(),
+        from: "artist",
+        kind: "quote",
+        body: "Later",
+        quote: { ...revised.quote, id: "quote-3", version: 3, price: 9000 },
+      },
+      "quoted",
+    );
+    expect(later[0]?.status).toBe("accepted");
+    expect(bookingSummary(later[0]!, "guest")?.total).toBe(2400);
+    expect(bookingTurn("accepted", "guest", true).confirmed).toBe(false);
+    expect(bookingTurn("paid_deposit", "artist", false).step).toBe("Confirm the time");
+    expect(bookingTurn("confirmed", "guest", false).sentence).toBe("The time still needs to be confirmed.");
+    expect(bookingTurn("confirmed", "artist", true)).toMatchObject({
+      confirmed: true,
+      step: "Booking confirmed.",
+      sentence: "Booking confirmed.",
+      action: null,
+    });
   });
 });
