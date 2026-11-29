@@ -2,6 +2,7 @@ import { useLocale } from "@/lib/app/locale";
 import { BookingPaymentSteps } from "./payment-placeholder";
 import { CalendarExport } from "./calendar-export";
 import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { browseQuery } from "@/lib/app/public-queries";
 import { policyEstimate, bookingEstimate } from "@/lib/app/pricing";
@@ -22,6 +23,8 @@ import {
   replyToInquiry,
 } from "@/lib/app/availability-inquiry";
 import { GuestQuote, QuoteThreadLine } from "./inquiry-quote";
+import { ConfirmationFixtures, useConfirmationFixtures } from "./confirmation-fixtures";
+import { confirmBookingTime } from "@/lib/app/booking-confirmation.functions";
 import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 import { Empty } from "./states";
 import type { MarketData } from "@/lib/app/marketplace.queries";
@@ -103,6 +106,14 @@ function BookingRow({ booking }: { booking: Booking }) {
   const estimate = policyEstimate(quoteRate, browse.policy);
   const savedPrice = bookingEstimate(booking, browse.policy);
   const [change, setChange] = useState(false);
+  const [confirmStart, setConfirmStart] = useState(
+    /^\d{2}:\d{2}$/.test(booking.event_time) ? booking.event_time : "",
+  );
+  const [confirmEnd, setConfirmEnd] = useState("");
+  const [confirmMessage, setConfirmMessage] = useState("");
+  const [confirmOutcome, setConfirmOutcome] = useState("");
+  const confirmToken = useRef("");
+  const confirmTime = useServerFn(confirmBookingTime);
   const isClient = role === "client" && booking.client_id === data.userId;
   const isArtist = role === "artist" && booking.artists?.user_id === data.userId;
   const thread = data.threads.find((t) => t.booking_id === booking.id);
@@ -322,6 +333,77 @@ function BookingRow({ booking }: { booking: Booking }) {
           </Button>
         </form>
       )}
+      {isClient && booking.status === "paid_deposit" && (
+        <form
+          className="mt-4 grid gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!confirmStart || !confirmEnd) return;
+            if (!confirmToken.current) confirmToken.current = crypto.randomUUID();
+            void confirmTime({
+              data: {
+                bookingId: booking.id,
+                token: confirmToken.current,
+                start: confirmStart,
+                end: confirmEnd,
+                timeZone: "America/Chicago",
+              },
+            }).then((saved) => {
+              setConfirmOutcome(saved.outcome);
+              setConfirmMessage(saved.message);
+            });
+          }}
+        >
+          <p className="text-sm">{t("Add the start and end time before confirming this time.")}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm">
+              {t("Start time")}
+              <Input
+                aria-label={t("Start time")}
+                type="time"
+                value={confirmStart}
+                required
+                onChange={(event) => setConfirmStart(event.target.value)}
+              />
+            </label>
+            <label className="text-sm">
+              {t("End time")}
+              <Input
+                aria-label={t("End time")}
+                type="time"
+                value={confirmEnd}
+                required
+                onChange={(event) => setConfirmEnd(event.target.value)}
+              />
+            </label>
+          </div>
+          {confirmStart && confirmEnd ? (
+            <Button type="submit" className="h-11 w-full sm:w-auto">
+              {t("Confirm this time")}
+            </Button>
+          ) : null}
+          {confirmMessage ? <p className="text-sm">{t(confirmMessage)}</p> : null}
+          {confirmOutcome === "taken" ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full sm:w-auto"
+              onClick={() =>
+                action.mutate({
+                  action: "change",
+                  payload: {
+                    bookingId: booking.id,
+                    kind: "change",
+                    reason: "Request another time.",
+                  },
+                })
+              }
+            >
+              {t("Request another time")}
+            </Button>
+          ) : null}
+        </form>
+      )}
       {isClient && booking.status === "quoted" && (
         <div className="mt-4">
           <p className="mb-3 text-sm">
@@ -405,6 +487,7 @@ function GuestBookings() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const lock = useRef(false);
   const requests = readInquiryRequests();
+  const fixtures = useConfirmationFixtures();
   const [openedId, setOpenedId] = useState<string | null>(null);
   const now = new Date();
   void tick;
@@ -434,6 +517,7 @@ function GuestBookings() {
       <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
         {t("Sample roster preview. No artist is contacted.")}
       </p>
+      {fixtures ? <ConfirmationFixtures view="guests" /> : null}
       {openedId &&
       !requests.some((request) => request.messages.some((message) => message.quote?.id === openedId)) ? (
         <p role="status" className="mt-6 max-w-2xl text-sm">
@@ -474,6 +558,7 @@ function GuestBookings() {
                   </>
                 )}
                 <p className="text-sm font-medium">{t(bookingStatusLabel(request.status))}</p>
+                <p className="text-sm">{t("This request leaves the date open.")}</p>
                 <p className="break-all text-xs text-muted-foreground">{request.inquiryKey}</p>
                 {request.preview ? (
                   <p className="text-xs text-muted-foreground">{t("Preview")}</p>
@@ -558,7 +643,7 @@ function GuestBookings() {
             );
           })}
         </div>
-      ) : (
+      ) : fixtures ? null : (
         <Empty title="No requests yet" detail="Ask an artist about a date and the request will show up here.">
           <Button asChild>
             <Link to="/app/artists">{t("Find artists")}</Link>

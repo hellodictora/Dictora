@@ -479,8 +479,10 @@ export type Database = {
           created_at: string
           encore_fee: number
           event_date: string | null
+          event_end: string | null
           event_id: string | null
           event_time: string
+          event_time_zone: string
           event_type: string
           gig_id: string | null
           guests: number
@@ -511,8 +513,10 @@ export type Database = {
           created_at?: string
           encore_fee?: number
           event_date?: string | null
+          event_end?: string | null
           event_id?: string | null
           event_time?: string
+          event_time_zone?: string
           event_type: string
           gig_id?: string | null
           guests?: number
@@ -543,8 +547,10 @@ export type Database = {
           created_at?: string
           encore_fee?: number
           event_date?: string | null
+          event_end?: string | null
           event_id?: string | null
           event_time?: string
+          event_time_zone?: string
           event_type?: string
           gig_id?: string | null
           guests?: number
@@ -3277,6 +3283,10 @@ export type Database = {
       }
       encore_is_editor: { Args: { _user: string }; Returns: boolean }
       encore_availability_inquiry: {
+        Args: { _data: Json }
+        Returns: Json
+      }
+      encore_confirm_booking: {
         Args: { _data: Json }
         Returns: Json
       }

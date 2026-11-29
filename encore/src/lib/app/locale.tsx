@@ -191,6 +191,26 @@ const spanish: Record<string, string> = {
   "The expiration needs to be in the future.": "El vencimiento tiene que ser en el futuro.",
   "Check the extra terms.": "Revisa los términos extra.",
   "This quote cannot be accepted.": "Esta propuesta no se puede aceptar.",
+  "This request leaves the date open.": "Esta solicitud deja la fecha abierta.",
+  "An inquiry leaves the date open. Encore does not place a temporary hold.":
+    "Una solicitud deja la fecha abierta. Encore no aparta la fecha de forma temporal.",
+  "Two inquiries for the same date": "Dos solicitudes para la misma fecha",
+  "Two performances on the same date": "Dos actuaciones el mismo día",
+  "An overnight performance and the following morning": "Una actuación nocturna y la mañana siguiente",
+  "Two confirms for the same time": "Dos confirmaciones para la misma hora",
+  "No confirmed booking. This date stays open.": "No hay una reserva confirmada. Esta fecha sigue abierta.",
+  Booked: "Reservada",
+  "Request another time": "Pedir otro horario",
+  "Another time requested.": "Se pidió otro horario.",
+  "Confirm this time": "Confirmar este horario",
+  "Add the start and end time before confirming this time.":
+    "Agrega la hora de inicio y de fin antes de confirmar este horario.",
+  "This time is no longer open. Request another time.":
+    "Este horario ya no está abierto. Pide otro horario.",
+  "This booking is already confirmed.": "Esta reserva ya está confirmada.",
+  "Booking confirmed.": "Reserva confirmada.",
+  "This booking is not ready to confirm.": "Esta reserva todavía no se puede confirmar.",
+  Calendar: "Calendario",
   "This quote is not on this device. In this preview, the quote stays on the device where the request was saved.":
     "Esta propuesta no está en este dispositivo. En esta vista previa, la propuesta se queda en el dispositivo donde se guardó la solicitud.",
 };
