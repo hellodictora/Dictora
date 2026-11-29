@@ -10,7 +10,10 @@ import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 
 function WorkspaceFrame() {
   const pathname = useLocation({ select: (state) => state.pathname });
-  if (!supabasePublicConfigured() && pathname === "/app/bookings") {
+  if (
+    !supabasePublicConfigured() &&
+    (pathname === "/app/bookings" || pathname === "/app/artist")
+  ) {
     return (
       <LocaleProvider>
         <VisitorChrome>

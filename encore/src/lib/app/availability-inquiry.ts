@@ -236,16 +236,58 @@ const SAVED_KEY = "encore-inquiry-saved";
 const RESUME_KEY = "encore-inquiry-resume";
 const REQUESTS_KEY = "encore-inquiry-requests";
 
+export type InquiryStatus = "requested" | "quoted" | "unavailable";
+
+export type InquiryMessage = {
+  id: string;
+  at: string;
+  from: "guest" | "artist";
+  kind: "request" | "quote" | "question" | "answer" | "unavailable";
+  body: string;
+};
+
 export type SavedInquiry = {
   inquiryKey: string;
+  artistId: string;
   artistName: string;
   artistSlug: string;
+  guestName: string;
   date: string;
+  time: string | null;
   location: string;
-  guests: number;
-  status: "requested";
+  guests: number | null;
+  status: InquiryStatus;
   preview: boolean;
+  messages: InquiryMessage[];
 };
+
+export const sampleGuestName = "Guest";
+
+export function eventTimeLabel(time: string | null) {
+  return time && time.trim() ? time : "Time to be confirmed";
+}
+
+export function needsArtistReply(inquiry: SavedInquiry) {
+  if (inquiry.status !== "requested") return false;
+  const last = inquiry.messages.at(-1);
+  return !last || last.from === "guest";
+}
+
+export function artistNextStep(inquiry: SavedInquiry) {
+  if (inquiry.status === "quoted") return "Quote sent";
+  if (inquiry.status === "unavailable") return "Unavailable";
+  if (needsArtistReply(inquiry)) return "Reply";
+  return "Waiting on guest";
+}
+
+export function artistQueue(records: SavedInquiry[], artistId: string) {
+  return records
+    .filter((item) => item.artistId === artistId)
+    .sort(
+      (a, b) =>
+        Number(needsArtistReply(b)) - Number(needsArtistReply(a)) || a.date.localeCompare(b.date),
+    );
+}
 
 export function bookingStatusLabel(status: string) {
   switch (status) {
@@ -269,13 +311,40 @@ export function bookingStatusLabel(status: string) {
       return "Completed";
     case "cancelled":
       return "Cancelled";
+    case "unavailable":
+      return "Unavailable";
     default:
       return status;
   }
 }
 
 export function mergeInquiryRequests(existing: SavedInquiry[], entry: SavedInquiry) {
-  return [entry, ...existing.filter((item) => item.inquiryKey !== entry.inquiryKey)];
+  const prior = existing.find((item) => item.inquiryKey === entry.inquiryKey);
+  const next = prior
+    ? {
+        ...entry,
+        status: prior.status,
+        messages: prior.messages.length ? prior.messages : entry.messages,
+      }
+    : entry;
+  return [next, ...existing.filter((item) => item.inquiryKey !== entry.inquiryKey)];
+}
+
+export function appendInquiryMessage(
+  existing: SavedInquiry[],
+  inquiryKey: string,
+  message: InquiryMessage,
+  status?: InquiryStatus,
+) {
+  return existing.map((item) => {
+    if (item.inquiryKey !== inquiryKey) return item;
+    if (item.messages.some((saved) => saved.id === message.id)) return item;
+    return {
+      ...item,
+      status: status ?? item.status,
+      messages: [...item.messages, message],
+    };
+  });
 }
 
 export function readInquiryRequests(): SavedInquiry[] {
@@ -287,11 +356,13 @@ export function readInquiryRequests(): SavedInquiry[] {
     const parsed = JSON.parse(raw) as SavedInquiry[];
     if (!Array.isArray(parsed)) return [];
     const seen = new Set<string>();
-    return parsed.filter((item) => {
-      if (!item || item.status !== "requested" || typeof item.inquiryKey !== "string") return false;
-      if (seen.has(item.inquiryKey)) return false;
+    const statuses = new Set<InquiryStatus>(["requested", "quoted", "unavailable"]);
+    return parsed.flatMap((item) => {
+      if (!item || !statuses.has(item.status) || typeof item.inquiryKey !== "string") return [];
+      if (typeof item.artistId !== "string" || seen.has(item.inquiryKey)) return [];
       seen.add(item.inquiryKey);
-      return true;
+      const messages = Array.isArray(item.messages) ? item.messages : [];
+      return [{ ...item, time: item.time ?? null, guests: item.guests ?? null, messages }];
     });
   } catch {
     return [];
@@ -307,6 +378,21 @@ export function saveInquiryRequest(entry: SavedInquiry) {
   } catch {
     /* The confirmation still describes the request. */
   }
+}
+
+export function replyToInquiry(inquiryKey: string, message: InquiryMessage, status?: InquiryStatus) {
+  const store = storage();
+  if (!store) return null;
+  const existing = readInquiryRequests();
+  const current = existing.find((item) => item.inquiryKey === inquiryKey);
+  if (!current || current.messages.some((saved) => saved.id === message.id)) return current ?? null;
+  const next = appendInquiryMessage(existing, inquiryKey, message, status);
+  try {
+    store.setItem(REQUESTS_KEY, JSON.stringify(next));
+  } catch {
+    return null;
+  }
+  return next.find((item) => item.inquiryKey === inquiryKey) ?? null;
 }
 
 function storage() {

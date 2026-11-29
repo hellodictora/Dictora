@@ -6,7 +6,7 @@ export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ location }) => {
     if (!supabasePublicConfigured()) {
-      if (location.pathname === "/app/bookings") return;
+      if (location.pathname === "/app/bookings" || location.pathname === "/app/artist") return;
       throw redirect({ href: "/app" });
     }
     const { data, error } = await supabase.auth.getUser();

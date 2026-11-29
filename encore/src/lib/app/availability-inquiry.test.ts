@@ -8,9 +8,15 @@ import {
   rosterEvent,
   seedInquiry,
   startInquiry,
+  appendInquiryMessage,
+  artistNextStep,
+  artistQueue,
   bookingStatusLabel,
+  eventTimeLabel,
   mergeInquiryRequests,
+  needsArtistReply,
   validateInquiry,
+  type SavedInquiry,
   type InquiryRecord,
 } from "./availability-inquiry";
 
@@ -147,15 +153,19 @@ describe("availability inquiry", () => {
   });
 
   it("keeps one request with a request status, and reserves Confirmed for a confirmation", () => {
-    const entry = {
+    const entry: SavedInquiry = {
       inquiryKey: "key-harbor",
+      artistId: harbor.id,
       artistName: "Harbor Light Quartet",
       artistSlug: "quartet",
+      guestName: "Guest",
       date: "2027-06-12",
+      time: null,
       location: "Garden District",
       guests: 80,
-      status: "requested" as const,
+      status: "requested",
       preview: true,
+      messages: [],
     };
     const once = mergeInquiryRequests([], entry);
     const twice = mergeInquiryRequests(once, { ...entry, guests: 80 });
@@ -163,6 +173,66 @@ describe("availability inquiry", () => {
     expect(bookingStatusLabel("requested")).toBe("Request");
     expect(bookingStatusLabel("confirmed")).toBe("Confirmed");
     expect(bookingStatusLabel("requested")).not.toBe("Confirmed");
+  });
+
+  it("shows each artist only their own request and keeps one reply on that inquiry", () => {
+    const harborRequest: SavedInquiry = {
+      inquiryKey: "key-harbor",
+      artistId: harbor.id,
+      artistName: "Harbor Light Quartet",
+      artistSlug: "quartet",
+      guestName: "Guest",
+      date: "2027-06-12",
+      time: null,
+      location: "Garden District",
+      guests: 80,
+      status: "requested",
+      preview: true,
+      messages: [],
+    };
+    const celesteRequest: SavedInquiry = {
+      ...harborRequest,
+      inquiryKey: "key-celeste",
+      artistId: "33333333-3333-4333-8333-333333333333",
+      artistName: "Celeste Moreau",
+      artistSlug: "celeste",
+      date: "2027-07-04",
+      guests: null,
+    };
+    const queue = artistQueue([harborRequest, celesteRequest], harbor.id);
+    expect(queue.map((item) => item.inquiryKey)).toEqual(["key-harbor"]);
+    expect(eventTimeLabel(queue[0]?.time ?? null)).toBe("Time to be confirmed");
+    expect(queue[0]?.guests).toBe(80);
+    expect(celesteRequest.guests).toBeNull();
+    expect(artistNextStep(harborRequest)).toBe("Reply");
+
+    const question = {
+      id: "msg-1",
+      at: "2026-11-29T18:00:00.000Z",
+      from: "artist" as const,
+      kind: "question" as const,
+      body: "Does 6pm work?",
+    };
+    const once = appendInquiryMessage([harborRequest], "key-harbor", question);
+    const twice = appendInquiryMessage(once, "key-harbor", question);
+    expect(twice[0]?.messages).toEqual([question]);
+    expect(needsArtistReply(twice[0]!)).toBe(false);
+    expect(artistNextStep(twice[0]!)).toBe("Waiting on guest");
+
+    const unavailable = appendInquiryMessage([harborRequest, celesteRequest], "key-celeste", {
+      id: "msg-2",
+      at: "2026-11-29T18:05:00.000Z",
+      from: "artist",
+      kind: "unavailable",
+      body: "Booked that evening.",
+    }, "unavailable");
+    expect(artistQueue(unavailable, harbor.id)[0]?.messages).toEqual([]);
+    expect(unavailable.find((item) => item.inquiryKey === "key-celeste")).toMatchObject({
+      status: "unavailable",
+      messages: [{ body: "Booked that evening." }],
+    });
+    expect(bookingStatusLabel("unavailable")).toBe("Unavailable");
+    expect(bookingStatusLabel("unavailable")).not.toBe("Confirmed");
   });
 
   it("says the artist was notified only when delivery confirms it", async () => {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getPrivateFile } from "@/lib/app/phase-three.functions";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -9,7 +9,7 @@ import { accountQuery, catalogQuery } from "@/lib/app/queries";
 import { applicationSchema, completeness } from "@/lib/app/phase-three";
 import { categories, moneyLabel } from "@/lib/app/marketplace";
 import { usePhaseThree, usePhaseAction } from "./phase-three-hooks";
-import { useMarket } from "./market-hooks";
+import { useMarket, useMarketAction } from "./market-hooks";
 import { uploadArtistImage } from "@/lib/app/image-upload";
 import { MobileFileInput } from "./mobile-file-input";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,18 @@ import { BookingWorkspace } from "./booking-workspace";
 import { GigWorkspace } from "./gig-workspace";
 import { Empty } from "./states";
 import { PayoutSetupCard } from "./payment-placeholder";
+import { NeedsReply } from "./needs-reply";
+import { sampleBrowse } from "@/lib/app/sample-catalog";
+import {
+  artistQueue,
+  readInquiryRequests,
+  replyToInquiry,
+  type SavedInquiry,
+} from "@/lib/app/availability-inquiry";
+import type { MarketData } from "@/lib/app/marketplace.queries";
+import { useLocale } from "@/lib/app/locale";
+import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
+import { sendMessage } from "@/lib/app/marketplace.functions";
 const fresh = {
   stageName: "",
   category: "music",
@@ -37,7 +49,98 @@ const fresh = {
   ],
   submit: false,
 };
+const sampleArtistKey = "encore-sample-artist";
+
 export function ArtistWorkspace() {
+  if (!supabasePublicConfigured()) return <SampleArtistNeedsReply />;
+  return <ConnectedArtistWorkspace />;
+}
+
+function SampleArtistNeedsReply() {
+  const { t } = useLocale();
+  const accounts = sampleBrowse().artists.filter(
+    (artist) => artist.slug === "quartet" || artist.slug === "celeste",
+  );
+  const [slug, setSlug] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return window.sessionStorage.getItem(sampleArtistKey);
+  });
+  const [selected, setSelected] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const scroll = useRef(0);
+  const artist = accounts.find((item) => item.slug === slug) || null;
+  const inquiries = artist ? artistQueue(readInquiryRequests(), artist.id) : [];
+  void tick;
+  return (
+    <>
+      <p className="text-xs uppercase text-muted-foreground">{t("Sample roster.")}</p>
+      <h1 className="mt-2 font-serif text-4xl">{t("Needs reply")}</h1>
+      <p className={`mt-3 max-w-2xl text-sm text-muted-foreground ${selected ? "max-lg:hidden" : ""}`}>
+        {t("Sample roster preview. No artist is contacted.")}
+      </p>
+      <div
+        className={`mt-5 flex flex-col gap-2 sm:flex-row ${selected ? "max-lg:hidden" : ""}`}
+        role="group"
+        aria-label={t("Choose an artist account")}
+      >
+        {accounts.map((item) => (
+          <Button
+            key={item.id}
+            type="button"
+            variant={item.slug === slug ? "default" : "outline"}
+            className="h-11"
+            aria-pressed={item.slug === slug}
+            onClick={() => {
+              window.sessionStorage.setItem(sampleArtistKey, item.slug);
+              setSlug(item.slug);
+              setSelected(null);
+            }}
+          >
+            {item.stage_name}
+          </Button>
+        ))}
+      </div>
+      {artist ? (
+        inquiries.length ? (
+          <div className="mt-8">
+            <NeedsReply
+              inquiries={inquiries}
+              selectedId={selected}
+              onSelect={(id) => {
+                scroll.current = window.scrollY;
+                setSelected(id);
+              }}
+              onBack={() => {
+                setSelected(null);
+                requestAnimationFrame(() => window.scrollTo(0, scroll.current));
+              }}
+              onSend={(inquiryKey, kind, body, messageId) => {
+                replyToInquiry(
+                  inquiryKey,
+                  {
+                    id: messageId,
+                    at: new Date().toISOString(),
+                    from: "artist",
+                    kind,
+                    body,
+                  },
+                  kind === "quote" ? "quoted" : kind === "unavailable" ? "unavailable" : undefined,
+                );
+                setTick((value) => value + 1);
+              }}
+            />
+          </div>
+        ) : (
+          <p className="mt-8 text-sm text-muted-foreground">{t("No requests yet")}</p>
+        )
+      ) : (
+        <p className="mt-8 text-sm">{t("Choose an artist account")}</p>
+      )}
+    </>
+  );
+}
+
+function ConnectedArtistWorkspace() {
   const { data: account } = useSuspenseQuery(accountQuery());
   const { data: phase } = usePhaseThree();
   const { data: market } = useMarket();
@@ -47,7 +150,8 @@ export function ArtistWorkspace() {
     phase.applications.find((a) => a.user_id === account.userId)?.payload,
   );
   const [form, setForm] = useState(saved.success ? saved.data : fresh);
-  const [tab, setTab] = useState("profile");
+  const { t } = useLocale();
+  const [tab, setTab] = useState("inbox");
   const [step, setStep] = useState(saved.success ? saved.data.step || 0 : 0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -78,15 +182,15 @@ export function ArtistWorkspace() {
         aria-label="Artist workspace views"
         className="my-6 flex gap-2 overflow-x-auto border-b border-border pb-4"
       >
-        {["profile", "claim", "calendar", "inbox", "earnings", "analytics"].map((t) => (
+        {["inbox", "profile", "claim", "calendar", "earnings", "analytics"].map((item) => (
           <Button
-            key={t}
-            variant={tab === t ? "default" : "ghost"}
-            onClick={() => setTab(t)}
-            aria-pressed={tab === t}
+            key={item}
+            variant={tab === item ? "default" : "ghost"}
+            onClick={() => setTab(item)}
+            aria-pressed={tab === item}
             className="capitalize"
           >
-            {t}
+            {t(item === "inbox" ? "Needs reply" : item)}
           </Button>
         ))}
       </nav>
@@ -702,8 +806,12 @@ export function ArtistWorkspace() {
       )}
       {tab === "inbox" && (
         <>
-          <Button asChild variant="outline" className="mb-5">
-            <Link to="/app/messages">Open messages</Link>
+          <h2 className="font-serif text-3xl">{t("Needs reply")}</h2>
+          <div className="mt-6">
+            <ConnectedNeedsReply />
+          </div>
+          <Button asChild variant="outline" className="my-5">
+            <Link to="/app/messages">{t("Open conversation")}</Link>
           </Button>
           <BookingWorkspace />
           <section className="mt-10">
@@ -828,5 +936,111 @@ export function ArtistWorkspace() {
         </p>
       )}
     </>
+  );
+}
+
+function artistBookings(market: MarketData, userId: string): SavedInquiry[] {
+  return artistQueue(
+    market.bookings.flatMap((booking) => {
+      if (booking.artists?.user_id !== userId) return [];
+      if (!["requested", "quoted", "cancelled"].includes(booking.status)) return [];
+      const thread = market.threads.find((item) => item.booking_id === booking.id);
+      const messages = market.messages
+        .filter((item) => item.thread_id === thread?.id)
+        .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+      const status =
+        booking.status === "quoted"
+          ? "quoted"
+          : booking.status === "cancelled"
+            ? "unavailable"
+            : "requested";
+      return [
+        {
+          inquiryKey: booking.id,
+          artistId: booking.artist_id,
+          artistName: booking.artists?.stage_name || "",
+          artistSlug: booking.artists?.slug || "",
+          guestName: "Guest",
+          date: (booking.event_date || "").slice(0, 10),
+          time: booking.event_type === "Availability" ? null : booking.event_time || null,
+          location: booking.venue,
+          guests: booking.guests,
+          status,
+          preview: false,
+          messages: [
+            ...(booking.notes
+              ? [
+                  {
+                    id: `${booking.id}:request`,
+                    at: booking.created_at,
+                    from: "guest" as const,
+                    kind: "request" as const,
+                    body: booking.notes,
+                  },
+                ]
+              : []),
+            ...messages.map((message) => ({
+              id: message.id,
+              at: message.created_at,
+              from: (message.sender_id === userId ? "artist" : "guest") as "artist" | "guest",
+              kind: "question" as const,
+              body: message.body,
+            })),
+          ],
+        },
+      ];
+    }),
+    market.bookings.find((booking) => booking.artists?.user_id === userId)?.artist_id || "",
+  );
+}
+
+function ConnectedNeedsReply() {
+  const { data: account } = useSuspenseQuery(accountQuery());
+  const { data: market } = useMarket();
+  const action = useMarketAction();
+  const send = useServerFn(sendMessage);
+  const [selected, setSelected] = useState<string | null>(null);
+  const scroll = useRef(0);
+  const inquiries = artistBookings(market, account.userId);
+  if (!inquiries.length) return null;
+  return (
+    <NeedsReply
+      inquiries={inquiries}
+      selectedId={selected}
+      onSelect={(id) => {
+        scroll.current = window.scrollY;
+        setSelected(id);
+      }}
+      onBack={() => {
+        setSelected(null);
+        requestAnimationFrame(() => window.scrollTo(0, scroll.current));
+      }}
+      onSend={(inquiryKey, kind, body, messageId) => {
+        const booking = market.bookings.find((item) => item.id === inquiryKey);
+        const thread = market.threads.find((item) => item.booking_id === inquiryKey);
+        if (kind === "quote" && booking) {
+          action.mutate({
+            action: "quote",
+            payload: {
+              bookingId: inquiryKey,
+              artistRate: booking.artist_rate,
+              encoreFee: booking.encore_fee,
+              tax: booking.tax,
+              travel: booking.travel,
+              notes: body,
+            },
+          });
+        }
+        if (thread) {
+          void send({ data: { threadId: thread.id, body, token: messageId } });
+        }
+        if (kind === "unavailable") {
+          action.mutate({
+            action: "change",
+            payload: { bookingId: inquiryKey, kind: "cancel", reason: body },
+          });
+        }
+      }}
+    />
   );
 }

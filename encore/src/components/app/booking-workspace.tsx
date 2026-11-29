@@ -1,7 +1,7 @@
 import { useLocale } from "@/lib/app/locale";
 import { BookingPaymentSteps } from "./payment-placeholder";
 import { CalendarExport } from "./calendar-export";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { browseQuery } from "@/lib/app/public-queries";
 import { policyEstimate, bookingEstimate } from "@/lib/app/pricing";
@@ -12,7 +12,12 @@ import { useAppRole } from "./shell";
 import { useMarket, useMarketAction } from "./market-hooks";
 import { bookingStates } from "@/lib/app/schemas";
 import { isPastBooking, moneyLabel } from "@/lib/app/marketplace";
-import { bookingStatusLabel, readInquiryRequests } from "@/lib/app/availability-inquiry";
+import {
+  bookingStatusLabel,
+  eventTimeLabel,
+  readInquiryRequests,
+  replyToInquiry,
+} from "@/lib/app/availability-inquiry";
 import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 import { Empty } from "./states";
 import type { MarketData } from "@/lib/app/marketplace.queries";
@@ -392,7 +397,27 @@ function BookingRow({ booking }: { booking: Booking }) {
 }
 function GuestBookings() {
   const { t } = useLocale();
+  const [tick, setTick] = useState(0);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const lock = useRef(false);
   const requests = readInquiryRequests();
+  void tick;
+  function answer(inquiryKey: string) {
+    if (lock.current) return;
+    const body = (drafts[inquiryKey] || "").trim();
+    if (!body) return;
+    lock.current = true;
+    replyToInquiry(inquiryKey, {
+      id: crypto.randomUUID(),
+      at: new Date().toISOString(),
+      from: "guest",
+      kind: "answer",
+      body,
+    });
+    setDrafts((current) => ({ ...current, [inquiryKey]: "" }));
+    setTick((value) => value + 1);
+    lock.current = false;
+  }
   return (
     <>
       <p className="text-xs uppercase text-muted-foreground">{t("Sample roster.")}</p>
@@ -402,27 +427,73 @@ function GuestBookings() {
       </p>
       {requests.length ? (
         <div className="mt-8 divide-y divide-border border-y border-border">
-          {requests.map((request) => (
-            <article
-              key={request.inquiryKey}
-              className="grid gap-3 py-5 sm:grid-cols-[minmax(0,1.4fr)_11rem_minmax(0,1fr)_9rem_auto] sm:items-center"
-            >
-              <div className="min-w-0">
+          {requests.map((request) => {
+            const last = request.messages.at(-1);
+            const waiting = last?.from === "artist" && last.kind === "question";
+            return (
+              <article key={request.inquiryKey} className="grid gap-3 py-5">
                 <h2 className="break-words font-serif text-2xl">{request.artistName}</h2>
+                <p className="text-sm">
+                  {request.date} · {t(eventTimeLabel(request.time))}
+                </p>
+                <p className="break-words text-sm">{request.location}</p>
+                {request.guests != null ? (
+                  <p className="text-sm">
+                    {request.guests} {t("guests")}
+                  </p>
+                ) : null}
+                <p className="text-sm font-medium">{t(bookingStatusLabel(request.status))}</p>
+                <p className="break-all text-xs text-muted-foreground">{request.inquiryKey}</p>
                 {request.preview ? (
                   <p className="text-xs text-muted-foreground">{t("Preview")}</p>
                 ) : null}
-              </div>
-              <p className="text-sm">{request.date}</p>
-              <p className="min-w-0 break-words text-sm">{request.location}</p>
-              <p className="text-sm font-medium">{t(bookingStatusLabel(request.status))}</p>
-              <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
-                <Link to="/app/artists/$slug" params={{ slug: request.artistSlug }}>
-                  {t("View artist")}
-                </Link>
-              </Button>
-            </article>
-          ))}
+                <div className="space-y-3">
+                  {request.messages.map((message) => (
+                    <p key={message.id} className="break-words text-sm">
+                      <span className="font-medium">
+                        {message.from === "guest" ? t("You") : request.artistName}
+                      </span>
+                      <span className="mt-1 block">{message.body}</span>
+                    </p>
+                  ))}
+                </div>
+                {waiting ? (
+                  <form
+                    className="grid gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      answer(request.inquiryKey);
+                    }}
+                  >
+                    <label className="text-sm">
+                      {t("Answer")}
+                      <textarea
+                        aria-label={t("Answer")}
+                        value={drafts[request.inquiryKey] || ""}
+                        maxLength={4000}
+                        onChange={(event) =>
+                          setDrafts((current) => ({
+                            ...current,
+                            [request.inquiryKey]: event.target.value,
+                          }))
+                        }
+                        className="mt-2 min-h-20 w-full rounded-md border border-input bg-background p-3"
+                      />
+                    </label>
+                    <Button type="submit" className="h-11 w-full sm:w-auto">
+                      {t("Answer")}
+                    </Button>
+                  </form>
+                ) : (
+                  <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
+                    <Link to="/app/artists/$slug" params={{ slug: request.artistSlug }}>
+                      {t("View artist")}
+                    </Link>
+                  </Button>
+                )}
+              </article>
+            );
+          })}
         </div>
       ) : (
         <Empty title="No requests yet" detail="Ask an artist about a date and the request will show up here.">

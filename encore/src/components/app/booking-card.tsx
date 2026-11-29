@@ -20,6 +20,7 @@ import {
   readInquiryOutcome,
   rosterEvent,
   bookingStatusLabel,
+  sampleGuestName,
   saveInquiryRequest,
   seedInquiry,
   startingPackage,
@@ -125,13 +126,27 @@ export function BookingCard({ artist, ask = true }: { artist: CatalogArtist; ask
         writeInquiryOutcome(result);
         saveInquiryRequest({
           inquiryKey: result.inquiryKey,
+          artistId: parsed.record.artistId,
           artistName: result.artistName,
           artistSlug: parsed.record.artistSlug,
+          guestName: sampleGuestName,
           date: result.date,
+          time: null,
           location: parsed.record.location,
           guests: result.guests,
           status: "requested",
           preview: result.preview,
+          messages: parsed.record.message
+            ? [
+                {
+                  id: `${result.inquiryKey}:request`,
+                  at: new Date().toISOString(),
+                  from: "guest",
+                  kind: "request",
+                  body: parsed.record.message,
+                },
+              ]
+            : [],
         });
         setOutcome(result);
       }
