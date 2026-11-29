@@ -11,6 +11,7 @@ import { LegalFooter } from "./legal-footer";
 import { MobileRuntime } from "./mobile-runtime";
 import { VisitorPrivacy } from "./visitor-consent";
 import { LocaleProvider, useLocale, saveVisitorLocale } from "@/lib/app/locale";
+import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 import {
   ArrowUpRight,
   BookOpen,
@@ -116,12 +117,14 @@ export function VisitorChrome({ children }: { children: ReactNode }) {
             { to: "/auth", label: "Wishlists", icon: Heart, search: { returnTo: "/app/wishlists" } },
           ]}
           right={[
-            {
-              to: "/auth",
-              label: "Bookings",
-              icon: CalendarDays,
-              search: { returnTo: "/app/bookings" },
-            },
+            supabasePublicConfigured()
+              ? {
+                  to: "/auth" as const,
+                  label: "Bookings",
+                  icon: CalendarDays,
+                  search: { returnTo: "/app/bookings" },
+                }
+              : { to: "/app/bookings" as const, label: "Bookings", icon: CalendarDays },
             {
               to: "/auth",
               label: "Messages",

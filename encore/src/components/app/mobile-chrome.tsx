@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useLocale } from "@/lib/app/locale";
+import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 import { Brand, EncoreSparkle } from "./brand";
 
 /**
@@ -238,7 +239,7 @@ export function DesktopBrowseBar({
           {t("Concierge")}
         </button>
       )}
-      {signedIn ? (
+      {signedIn || !supabasePublicConfigured() ? (
         <Link to="/app/bookings" className={`${pill} h-11 shrink-0 px-4 text-sm font-medium`}>
           {t("Bookings")}
         </Link>

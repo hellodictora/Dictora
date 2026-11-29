@@ -8,6 +8,8 @@ import {
   rosterEvent,
   seedInquiry,
   startInquiry,
+  bookingStatusLabel,
+  mergeInquiryRequests,
   validateInquiry,
   type InquiryRecord,
 } from "./availability-inquiry";
@@ -142,6 +144,25 @@ describe("availability inquiry", () => {
     });
     expect(retry.duplicate).toBe(true);
     expect(inbox.saved()).toHaveLength(1);
+  });
+
+  it("keeps one request with a request status, and reserves Confirmed for a confirmation", () => {
+    const entry = {
+      inquiryKey: "key-harbor",
+      artistName: "Harbor Light Quartet",
+      artistSlug: "quartet",
+      date: "2027-06-12",
+      location: "Garden District",
+      guests: 80,
+      status: "requested" as const,
+      preview: true,
+    };
+    const once = mergeInquiryRequests([], entry);
+    const twice = mergeInquiryRequests(once, { ...entry, guests: 80 });
+    expect(twice).toEqual([entry]);
+    expect(bookingStatusLabel("requested")).toBe("Request");
+    expect(bookingStatusLabel("confirmed")).toBe("Confirmed");
+    expect(bookingStatusLabel("requested")).not.toBe("Confirmed");
   });
 
   it("says the artist was notified only when delivery confirms it", async () => {

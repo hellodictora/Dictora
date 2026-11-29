@@ -12,6 +12,8 @@ import { useAppRole } from "./shell";
 import { useMarket, useMarketAction } from "./market-hooks";
 import { bookingStates } from "@/lib/app/schemas";
 import { isPastBooking, moneyLabel } from "@/lib/app/marketplace";
+import { bookingStatusLabel, readInquiryRequests } from "@/lib/app/availability-inquiry";
+import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
 import { Empty } from "./states";
 import type { MarketData } from "@/lib/app/marketplace.queries";
 import { ContractWorkspace } from "./contract-workspace";
@@ -96,54 +98,46 @@ function BookingRow({ booking }: { booking: Booking }) {
   const isArtist = role === "artist" && booking.artists?.user_id === data.userId;
   const thread = data.threads.find((t) => t.booking_id === booking.id);
   const changes = data.changes.filter((c) => c.booking_id === booking.id);
+  const artist = booking.artists?.stage_name || t("Artist");
+  const when = booking.event_date
+    ? new Date(booking.event_date).toLocaleDateString(locale === "es" ? "es-US" : "en-US", {
+        timeZone: "America/Chicago",
+        dateStyle: "medium",
+      })
+    : t("Date pending");
+  const slug = booking.artists?.slug;
   return (
     <article className="border-b border-border py-7">
-      <div className="flex flex-wrap justify-between gap-5">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_11rem_minmax(0,1fr)_9rem_auto] sm:items-center">
+        <h2 className="min-w-0 break-words font-serif text-2xl">{artist}</h2>
+        <p className="text-sm">{when}</p>
+        <p className="min-w-0 break-words text-sm">{booking.venue || t("Location pending")}</p>
+        <p className="text-sm font-medium">{t(bookingStatusLabel(booking.status))}</p>
         <div>
-          <p className="text-xs uppercase text-muted-foreground">
-            {t(booking.status.replaceAll("_", " "))}
-          </p>
-          <h2 className="mt-2 font-serif text-2xl">{booking.event_type}</h2>
-          <p className="mt-2 text-sm">
-            {booking.artists?.stage_name} · {booking.packages?.name || t("Custom package")}
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {booking.event_date
-              ? new Date(booking.event_date).toLocaleDateString(
-                  locale === "es" ? "es-US" : "en-US",
-                  {
-                    timeZone: "America/Chicago",
-                    dateStyle: "medium",
-                  },
-                )
-              : t("Date pending")}{" "}
-            · {booking.event_time || t("Time pending")} · {booking.guests} {t("guests")}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">{booking.venue}</p>
-          {booking.status === "confirmed" && <CalendarExport bookingId={booking.id} />}
-        </div>
-        <div className="text-right">
-          <p className="font-serif text-2xl">
-            {booking.pricing_ready
-              ? moneyLabel(booking.total || 0)
-              : moneyLabel(savedPrice.subtotal)}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t(
-              booking.pricing_ready
-                ? "Quoted total"
-                : "Provisional client subtotal · pending charges excluded",
-            )}
-          </p>
-          {thread && (
-            <Button asChild variant="outline" className="mt-4">
+          {thread ? (
+            <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
               <Link to="/app/messages" search={{ thread: thread.id }}>
-                {t("Message")}
+                {t("Open conversation")}
               </Link>
             </Button>
-          )}
+          ) : slug ? (
+            <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
+              <Link to="/app/artists/$slug" params={{ slug }}>
+                {t("View artist")}
+              </Link>
+            </Button>
+          ) : null}
         </div>
       </div>
+      <p className="mt-3 text-sm text-muted-foreground">
+        {booking.event_type}
+        {booking.packages?.name ? ` · ${booking.packages.name}` : ""} · {booking.guests} {t("guests")}
+        {booking.event_time ? ` · ${booking.event_time}` : ""}
+      </p>
+      {booking.status === "confirmed" && <CalendarExport bookingId={booking.id} />}
+      <p className="mt-3 font-serif text-2xl">
+        {booking.pricing_ready ? moneyLabel(booking.total || 0) : moneyLabel(savedPrice.subtotal)}
+      </p>
       <details className="mt-5">
         <summary className="cursor-pointer text-sm">{t("Price breakdown & event details")}</summary>
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
@@ -178,20 +172,17 @@ function BookingRow({ booking }: { booking: Booking }) {
           </div>
         </div>
       </details>
-      <ol
-        aria-label={t("Booking status timeline")}
-        className="mt-6 flex gap-3 overflow-x-auto pb-3"
-      >
-        {bookingStates
-          .filter((s) => s !== "cancelled")
-          .map((s, i) => (
-            <li
-              key={s}
-              className={`shrink-0 border-t-2 pt-2 text-xs ${bookingStates.indexOf(booking.status) >= i && booking.status !== "cancelled" ? "border-primary text-foreground" : "border-border text-muted-foreground"}`}
-            >
-              {t(s.replaceAll("_", " "))}
-            </li>
-          ))}
+      <ol aria-label={t("Booking status timeline")} className="mt-6 flex flex-wrap gap-3">
+        {(booking.status === "cancelled"
+          ? (["cancelled"] as const)
+          : bookingStates
+              .filter((state) => state !== "cancelled")
+              .slice(0, bookingStates.indexOf(booking.status) + 1)
+        ).map((state) => (
+          <li key={state} className="border-t-2 border-primary pt-2 text-xs">
+            {t(bookingStatusLabel(state))}
+          </li>
+        ))}
       </ol>
       {!["requested", "quoted", "cancelled"].includes(booking.status) && (
         <ContractWorkspace bookingId={booking.id} />
@@ -399,7 +390,57 @@ function BookingRow({ booking }: { booking: Booking }) {
     </article>
   );
 }
+function GuestBookings() {
+  const { t } = useLocale();
+  const requests = readInquiryRequests();
+  return (
+    <>
+      <p className="text-xs uppercase text-muted-foreground">{t("Sample roster.")}</p>
+      <h1 className="mt-2 font-serif text-4xl">{t("Bookings")}</h1>
+      <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
+        {t("Sample roster preview. No artist is contacted.")}
+      </p>
+      {requests.length ? (
+        <div className="mt-8 divide-y divide-border border-y border-border">
+          {requests.map((request) => (
+            <article
+              key={request.inquiryKey}
+              className="grid gap-3 py-5 sm:grid-cols-[minmax(0,1.4fr)_11rem_minmax(0,1fr)_9rem_auto] sm:items-center"
+            >
+              <div className="min-w-0">
+                <h2 className="break-words font-serif text-2xl">{request.artistName}</h2>
+                {request.preview ? (
+                  <p className="text-xs text-muted-foreground">{t("Preview")}</p>
+                ) : null}
+              </div>
+              <p className="text-sm">{request.date}</p>
+              <p className="min-w-0 break-words text-sm">{request.location}</p>
+              <p className="text-sm font-medium">{t(bookingStatusLabel(request.status))}</p>
+              <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
+                <Link to="/app/artists/$slug" params={{ slug: request.artistSlug }}>
+                  {t("View artist")}
+                </Link>
+              </Button>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <Empty title="No requests yet" detail="Ask an artist about a date and the request will show up here.">
+          <Button asChild>
+            <Link to="/app/artists">{t("Find artists")}</Link>
+          </Button>
+        </Empty>
+      )}
+    </>
+  );
+}
+
 export function BookingWorkspace() {
+  if (!supabasePublicConfigured()) return <GuestBookings />;
+  return <AccountBookings />;
+}
+
+function AccountBookings() {
   const { t: tr, locale } = useLocale();
   const { data } = useMarket();
   const { role } = useAppRole();
@@ -452,13 +493,19 @@ export function BookingWorkspace() {
         </CursorList>
       ) : (
         <Empty
-          title={tab === "past" ? "No past bookings" : "Your next occasion awaits"}
+          title={tab === "past" ? "No past bookings" : "No requests yet"}
           detail={
             role === "artist"
               ? "Incoming booking requests and quotes will appear here."
-              : "Your event requests and accepted quotes will appear here."
+              : "Ask an artist about a date and the request will show up here."
           }
-        />
+        >
+          {role === "client" && tab === "upcoming" ? (
+            <Button asChild>
+              <Link to="/app/artists">{tr("Find artists")}</Link>
+            </Button>
+          ) : null}
+        </Empty>
       )}
     </>
   );

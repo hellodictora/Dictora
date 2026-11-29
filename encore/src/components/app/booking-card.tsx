@@ -19,6 +19,8 @@ import {
   readInquiryDraft,
   readInquiryOutcome,
   rosterEvent,
+  bookingStatusLabel,
+  saveInquiryRequest,
   seedInquiry,
   startingPackage,
   takeInquiryResume,
@@ -121,6 +123,16 @@ export function BookingCard({ artist, ask = true }: { artist: CatalogArtist; ask
       }
       if (result.preview || result.accepted) {
         writeInquiryOutcome(result);
+        saveInquiryRequest({
+          inquiryKey: result.inquiryKey,
+          artistName: result.artistName,
+          artistSlug: parsed.record.artistSlug,
+          date: result.date,
+          location: parsed.record.location,
+          guests: result.guests,
+          status: "requested",
+          preview: result.preview,
+        });
         setOutcome(result);
       }
     } finally {
@@ -150,7 +162,7 @@ export function BookingCard({ artist, ask = true }: { artist: CatalogArtist; ask
         </p>
       )}
       {outcome ? (
-        <InquiryResult outcome={outcome} />
+        <InquiryResult outcome={outcome} location={draft?.location || ""} />
       ) : (
         <form method="post" className="mt-5 space-y-4" onSubmit={(event) => void send(event)}>
           {packages.length > 1 ? (
@@ -256,30 +268,33 @@ export function BookingCard({ artist, ask = true }: { artist: CatalogArtist; ask
   );
 }
 
-function InquiryResult({ outcome }: { outcome: InquiryOutcome }) {
+function InquiryResult({ outcome, location }: { outcome: InquiryOutcome; location: string }) {
   const { t } = useLocale();
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    result.current?.scrollIntoView({ block: "center" });
+  }, []);
   return (
-    <div className="mt-5 space-y-3 text-sm">
+    <div ref={result} className="mt-5 scroll-mb-28 space-y-3 text-sm">
       <p>
-        {t("Event date")} {outcome.date} · {outcome.guests} {t("Guests")}
+        {t("Event date")} {outcome.date}
+        {location ? ` · ${location}` : ""} · {outcome.guests} {t("Guests")}
       </p>
+      <p>{t(bookingStatusLabel("requested"))}</p>
       {outcome.preview ? (
         <p>
-          {t("Preview")}. {outcome.artistName} {t("was not contacted.")} {t("This preview was not sent.")}
+          {t("Preview")}. {outcome.artistName} {t("was not contacted.")}{" "}
+          {t("This preview was not sent.")}
         </p>
       ) : (
-        <>
-          <p>
-            {t("Request saved for")} {outcome.artistName}.
-          </p>
-          <p>
-            <Link to="/app/bookings" className="underline">
-              {t("Find this request in Bookings.")}
-            </Link>
-          </p>
-          {outcome.notified ? <p>{t("The artist was notified.")}</p> : null}
-        </>
+        <p>
+          {t("Request saved for")} {outcome.artistName}.
+        </p>
       )}
+      <Button asChild className="h-12 w-full">
+        <Link to="/app/bookings">{t("Find this request in Bookings.")}</Link>
+      </Button>
+      {outcome.notified ? <p>{t("The artist was notified.")}</p> : null}
     </div>
   );
 }

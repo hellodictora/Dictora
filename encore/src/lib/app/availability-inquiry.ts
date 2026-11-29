@@ -197,7 +197,7 @@ async function settle(
       artistName: record.artistName,
       date: record.date,
       guests: record.guests,
-      href: "",
+      href: "/app/bookings",
       inquiryKey: record.inquiryKey,
     };
   }
@@ -234,6 +234,80 @@ async function settle(
 const DRAFT_KEY = "encore-inquiry-draft";
 const SAVED_KEY = "encore-inquiry-saved";
 const RESUME_KEY = "encore-inquiry-resume";
+const REQUESTS_KEY = "encore-inquiry-requests";
+
+export type SavedInquiry = {
+  inquiryKey: string;
+  artistName: string;
+  artistSlug: string;
+  date: string;
+  location: string;
+  guests: number;
+  status: "requested";
+  preview: boolean;
+};
+
+export function bookingStatusLabel(status: string) {
+  switch (status) {
+    case "requested":
+      return "Request";
+    case "quoted":
+      return "Quote received";
+    case "accepted":
+      return "Accepted";
+    case "contract_pending":
+      return "Contract in progress";
+    case "attorney_review":
+      return "Attorney review";
+    case "signed":
+      return "Signed";
+    case "paid_deposit":
+      return "Deposit paid";
+    case "confirmed":
+      return "Confirmed";
+    case "completed":
+      return "Completed";
+    case "cancelled":
+      return "Cancelled";
+    default:
+      return status;
+  }
+}
+
+export function mergeInquiryRequests(existing: SavedInquiry[], entry: SavedInquiry) {
+  return [entry, ...existing.filter((item) => item.inquiryKey !== entry.inquiryKey)];
+}
+
+export function readInquiryRequests(): SavedInquiry[] {
+  const store = storage();
+  if (!store) return [];
+  try {
+    const raw = store.getItem(REQUESTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as SavedInquiry[];
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    return parsed.filter((item) => {
+      if (!item || item.status !== "requested" || typeof item.inquiryKey !== "string") return false;
+      if (seen.has(item.inquiryKey)) return false;
+      seen.add(item.inquiryKey);
+      return true;
+    });
+  } catch {
+    return [];
+  }
+}
+
+export function saveInquiryRequest(entry: SavedInquiry) {
+  const store = storage();
+  if (!store) return;
+  const next = mergeInquiryRequests(readInquiryRequests(), entry);
+  try {
+    store.setItem(REQUESTS_KEY, JSON.stringify(next));
+  } catch {
+    /* The confirmation still describes the request. */
+  }
+}
 
 function storage() {
   if (typeof window === "undefined") return null;
