@@ -8,6 +8,8 @@ export const directorySearchSchema = z.object({
   where: fallback(z.string(), "").default(""),
   date: fallback(z.string(), "").default(""),
   guests: fallback(z.number(), 1).default(1),
+  /** True only after the guest edits the count. The default guests=1 is not a choice. */
+  guestsSet: fallback(z.boolean(), false).default(false),
   category: fallback(z.string(), "all").default("all"),
   tier: fallback(z.string(), "all").default("all"),
   rating: fallback(z.number(), 0).default(0),
@@ -162,7 +164,7 @@ export function directoryChips(
     chips.push({
       id: "guests",
       label: `${guestCount(search)} ${label("Guests")}`,
-      clear: { guests: 1 },
+      clear: { guests: 1, guestsSet: false },
     });
   }
   if (search.category !== "all") {

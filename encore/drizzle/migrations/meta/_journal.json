@@ -463,6 +463,13 @@
       "when": 1794096600000,
       "tag": "0065_encore_published_catalog_only",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1794096700000,
+      "tag": "0066_encore_availability_inquiry",
+      "breakpoints": true
     }
   ]
 }

@@ -80,6 +80,7 @@ function Artists() {
     search.where,
     search.date,
     search.guests,
+    search.guestsSet,
     search.category,
     search.tier,
     search.rating,
@@ -353,7 +354,9 @@ function EventFields({
           min={1}
           max={10000}
           value={guestCount(value)}
-          onChange={(event) => onChange({ guests: Number(event.target.value) || 1 })}
+          onChange={(event) =>
+            onChange({ guests: Number(event.target.value) || 1, guestsSet: true })
+          }
         />
       </label>
       <label className="min-w-0 text-xs">

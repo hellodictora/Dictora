@@ -1,287 +1,285 @@
-import { useState } from "react";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { browseQuery } from "@/lib/app/public-queries";
-import { policyEstimate } from "@/lib/app/pricing";
-import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { CatalogArtist } from "./artist-grid";
-import { packageEstimate, moneyLabel } from "@/lib/app/marketplace";
-import { useMarketAction } from "./market-hooks";
+import { moneyLabel } from "@/lib/app/marketplace";
 import { useAppRole } from "./shell";
 import { usePublicBrowse } from "./browse-context";
-import { SignInAction } from "./sign-in-action";
 import { useLocale } from "@/lib/app/locale";
-export function BookingCard({
-  artist,
-  ask = true,
-  date = "",
-}: {
-  artist: CatalogArtist;
-  ask?: boolean;
-  date?: string;
-}) {
+import { rememberedRoster } from "@/lib/app/artist-directory";
+import { supabasePublicConfigured } from "@/lib/app/supabase-configured";
+import { submitAvailabilityInquiry } from "@/lib/app/availability-inquiry.functions";
+import {
+  createInquiryInbox,
+  editInquiry,
+  inquiryReturnPath,
+  markInquiryResume,
+  readInquiryDraft,
+  readInquiryOutcome,
+  rosterEvent,
+  seedInquiry,
+  startingPackage,
+  takeInquiryResume,
+  validateInquiry,
+  writeInquiryDraft,
+  writeInquiryOutcome,
+  type InquiryDraft,
+  type InquiryOutcome,
+} from "@/lib/app/availability-inquiry";
+
+const inbox = createInquiryInbox();
+
+export function BookingCard({ artist, ask = true }: { artist: CatalogArtist; ask?: boolean }) {
   const { t } = useLocale();
-  const { data } = useSuspenseQuery(browseQuery());
-  const rate = artist.packages.length ? Math.min(...artist.packages.map((p) => p.price)) : 0;
-  return usePublicBrowse() ? (
-    <aside
-      id="book"
-      className="flex scroll-mt-28 flex-col self-start rounded-md border border-border p-5"
-    >
-      <h2 className="order-2 font-serif text-2xl max-lg:sr-only lg:order-1">
-        {t(ask ? "Ask about availability" : "Make it an Encore.")}
-      </h2>
-      <p className="order-3 mt-2 text-sm text-muted-foreground lg:order-2">
-        {t(
-          ask
-            ? "The date still needs confirmation. A request is not a reservation."
-            : "Request first. Review the artist’s quote before accepting.",
-        )}
-      </p>
-      <div className="order-1 lg:order-3 lg:mt-5">
-        <SignInAction
-          block
-          label={ask ? "Ask about availability" : "Sign in to request a booking"}
-        />
-      </div>
-      <div className="order-4 mt-5">
-        <Estimate rate={rate} policy={data.policy} />
-      </div>
-    </aside>
-  ) : (
-    <PrivateBookingCard artist={artist} ask={ask} date={date} />
-  );
-}
-function Estimate({
-  rate,
-  policy,
-}: {
-  rate: number;
-  policy: Parameters<typeof policyEstimate>[1];
-}) {
-  const q = policyEstimate(rate, policy);
-  const { t } = useLocale();
-  return (
-    <dl className="space-y-2 border-t border-border pt-4 text-sm">
-      {[
-        ["Artist & selected add-ons", rate],
-        ["Encore fee", q.fee],
-        ["Taxes", q.tax],
-        ["Travel", q.travel],
-        ["Provisional client subtotal", q.subtotal],
-        ["Provisional deposit at signing", q.provisionalDeposit],
-        ["Final total", q.total],
-      ].map(([label, value]) => (
-        <div key={String(label)} className="flex justify-between gap-2">
-          <dt>{t(String(label))}</dt>
-          <dd>{value == null ? t("Pending") : moneyLabel(Number(value))}</dd>
-        </div>
-      ))}
-      <p className="text-xs text-muted-foreground">
-        {t("Balance due before the event. Pending tax and travel are not included.")}
-      </p>
-    </dl>
-  );
-}
-function PrivateBookingCard({
-  artist,
-  ask,
-  date,
-}: {
-  artist: CatalogArtist;
-  ask: boolean;
-  date: string;
-}) {
-  const { t } = useLocale();
-  const { data: browse } = useSuspenseQuery(browseQuery());
-  const [id, setId] = useState(artist.packages[0]?.id || "");
-  const [guests, setGuests] = useState(50);
-  const [extras, setExtras] = useState<string[]>([]);
-  const mutation = useMarketAction();
-  const navigate = useNavigate();
+  const preview = usePublicBrowse() && !supabasePublicConfigured();
+  const signedOut = usePublicBrowse();
   const { role } = useAppRole();
-  const selected = artist.packages.find((p) => p.id === id);
-  const addOns =
-    selected && Array.isArray(selected.add_ons)
-      ? selected.add_ons.flatMap((v) =>
-          v &&
-          typeof v === "object" &&
-          !Array.isArray(v) &&
-          typeof v["name"] === "string" &&
-          typeof v["price"] === "number"
-            ? [{ name: v["name"], price: v["price"] }]
-            : [],
-        )
-      : [];
-  const rate = selected
-    ? packageEstimate(
-        selected.price,
-        selected.price_unit ?? "",
-        guests,
-        addOns.filter((v) => extras.includes(v.name)).map((v) => v.price),
-      )
-    : 0;
-  const label = ask ? "Ask about availability" : "Request to book";
+  const navigate = useNavigate();
+  const submit = useServerFn(submitAvailabilityInquiry);
+  const packages = artist.packages as { id: string; name: string; price: number }[];
+  const offer = packages.length ? startingPackage(packages) : null;
+  const [draft, setDraft] = useState<InquiryDraft | null>(null);
+  const [outcome, setOutcome] = useState<InquiryOutcome | null>(null);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const seeded = useRef(false);
+
+  useEffect(() => {
+    if (seeded.current || !offer) return;
+    seeded.current = true;
+    const roster = rosterEvent(rememberedRoster());
+    const next = seedInquiry(
+      {
+        id: artist.id,
+        slug: artist.slug,
+        stage_name: artist.stage_name,
+        packageId: offer.id,
+      },
+      roster,
+      { resume: takeInquiryResume(artist.slug), existing: readInquiryDraft(artist.slug) },
+    );
+    setDraft(next);
+    const saved = readInquiryOutcome(next.inquiryKey);
+    if (saved) setOutcome(saved);
+  }, [artist.id, artist.slug, artist.stage_name, offer]);
+
+  function update(patch: Partial<Pick<InquiryDraft, "date" | "location" | "guests" | "message" | "packageId">>) {
+    setDraft((current) => {
+      if (!current) return current;
+      const next = editInquiry(current, patch);
+      writeInquiryDraft(next);
+      return next;
+    });
+    setError("");
+  }
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft || pending || outcome) return;
+    const parsed = validateInquiry(draft);
+    if (!parsed.ok) {
+      setError(parsed.error);
+      return;
+    }
+    if (signedOut && !preview) {
+      writeInquiryDraft(draft);
+      markInquiryResume(artist.slug);
+      await navigate({
+        to: "/auth",
+        search: { returnTo: inquiryReturnPath(artist.slug), demo: undefined },
+      });
+      return;
+    }
+    setPending(true);
+    try {
+      const result = await inbox.submit(parsed.record, preview ? "sample" : "connected", async (record) => {
+        try {
+          const saved = await submit({
+            data: {
+              packageId: record.packageId,
+              artistId: record.artistId,
+              inquiryKey: record.inquiryKey,
+              eventType: "Availability",
+              date: record.date,
+              time: "18:00",
+              guests: record.guests,
+              venue: record.location,
+              notes: record.message,
+              addOns: [],
+            },
+          });
+          return saved;
+        } catch (err) {
+          return { error: err instanceof Error ? err.message : "The request was not accepted." };
+        }
+      });
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      if (result.preview || result.accepted) {
+        writeInquiryOutcome(result);
+        setOutcome(result);
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const label = preview ? "Preview request" : ask ? "Ask about availability" : "Request to book";
   return (
     <aside
       id="book"
       className="flex scroll-mt-28 flex-col self-start rounded-md border border-border p-5"
     >
-      <h2 className="order-2 font-serif text-2xl max-lg:sr-only lg:order-1">
-        {t(ask ? "Ask about availability" : "Make it an Encore.")}
-      </h2>
-      <p className="order-3 mt-2 text-sm text-muted-foreground lg:order-2">
-        {t(
-          ask
-            ? "The date still needs confirmation. A request is not a reservation."
-            : "Request first. Review the artist’s quote before accepting.",
-        )}
-      </p>
-      <Button
-        className="order-1 h-12 w-full lg:order-3 lg:mt-5"
-        form="artist-booking"
-        disabled={!selected || role !== "client" || mutation.isPending}
-        type="submit"
-      >
-        {t(mutation.isPending ? "Sending request…" : label)}
-      </Button>
-      <form
-        id="artist-booking"
-        className="order-4 mt-5 space-y-4"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          await mutation
-            .mutateAsync({
-              action: "request",
-              payload: {
-                packageId: id,
-                guests,
-                eventType: String(f.get("eventType")),
-                date: String(f.get("date")),
-                time: String(f.get("time")),
-                venue: String(f.get("venue")),
-                notes: String(f.get("notes") || ""),
-                addOns: extras,
-              },
-            })
-            .then(() => navigate({ to: "/app/bookings" }))
-            .catch(() => {});
-        }}
-      >
-        <label className="block text-sm">
-          {t("Package")}
-          <select
-            aria-label="Booking package"
-            value={id}
-            onChange={(e) => {
-              setId(e.target.value);
-              setExtras([]);
-            }}
-            className="mt-2 h-11 w-full rounded-md border border-input bg-background px-2"
-          >
-            {artist.packages.map((p) => (
-              <option value={p.id} key={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="text-sm">
+      <p className="font-serif text-xl">{artist.stage_name}</p>
+      <h2 className="mt-1 font-serif text-2xl">{t(ask ? "Ask about availability" : "Make it an Encore.")}</h2>
+      {preview ? (
+        <p className="mt-2 text-sm text-muted-foreground">
+          {t("Sample roster preview. No artist is contacted.")}
+        </p>
+      ) : (
+        <p className="mt-2 text-sm text-muted-foreground">
+          {t(
+            ask
+              ? "The date still needs confirmation. A request is not a reservation."
+              : "Request first. Review the artist’s quote before accepting.",
+          )}
+        </p>
+      )}
+      {outcome ? (
+        <InquiryResult outcome={outcome} />
+      ) : (
+        <form method="post" className="mt-5 space-y-4" onSubmit={(event) => void send(event)}>
+          {packages.length > 1 ? (
+            <label className="block text-sm">
+              {t("Package")}
+              <select
+                aria-label={t("Package")}
+                value={draft?.packageId || offer?.id || ""}
+                onChange={(event) => update({ packageId: event.target.value })}
+                className="mt-2 h-11 w-full rounded-md border border-input bg-background px-2"
+              >
+                {packages.map((item) => (
+                  <option value={item.id} key={item.id}>
+                    {item.name} · {moneyLabel(item.price)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : offer ? (
+            <p className="text-sm text-muted-foreground">
+              {offer.name} · {moneyLabel(offer.price)}
+            </p>
+          ) : null}
+          <label className="block text-sm">
             {t("Date")}
             <Input
-              name="date"
-              aria-label="Event date"
+              aria-label={t("Event date")}
               type="date"
               required
-              defaultValue={date || undefined}
+              value={draft?.date || ""}
+              onChange={(event) => update({ date: event.target.value })}
             />
           </label>
-          <label className="text-sm">
-            {t("Time")}
-            <Input name="time" aria-label="Event time" type="time" required defaultValue="18:00" />
+          <label className="block text-sm">
+            {t("Location")}
+            <Input
+              aria-label={t("Location")}
+              required
+              maxLength={500}
+              value={draft?.location || ""}
+              onChange={(event) => update({ location: event.target.value })}
+            />
           </label>
-        </div>
-        <label className="block text-sm">
-          {t("Guests")}
-          <Input
-            aria-label="Event guests"
-            type="number"
-            min={1}
-            max={10000}
-            required
-            value={guests}
-            onChange={(e) => setGuests(Number(e.target.value) || 1)}
-          />
-        </label>
-        <label className="block text-sm">
-          {t("Event type")}
-          <Input
-            name="eventType"
-            aria-label="Event type"
-            placeholder="Wedding, birthday, dinner…"
-            required
-            maxLength={100}
-          />
-        </label>
-        <label className="block text-sm">
-          {t("Venue")}
-          <Input
-            name="venue"
-            aria-label="Event venue"
-            placeholder="Venue name and neighborhood"
-            required
-            maxLength={500}
-          />
-        </label>
-        {addOns.length > 0 && (
-          <fieldset>
-            <legend className="text-sm">{t("Add-ons")}</legend>
-            {addOns.map((v) => (
-              <label key={v.name} className="mt-2 flex items-center justify-between gap-2 text-sm">
-                <span className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={extras.includes(v.name)}
-                    onChange={(e) =>
-                      setExtras((old) =>
-                        e.target.checked ? [...old, v.name] : old.filter((n) => n !== v.name),
-                      )
-                    }
-                  />
-                  {v.name}
-                </span>
-                <span>{moneyLabel(v.price)}</span>
-              </label>
-            ))}
-          </fieldset>
-        )}
-        <label className="block text-sm">
-          {t("Notes")}
-          <textarea
-            name="notes"
-            aria-label="Event notes"
-            maxLength={4000}
-            className="mt-2 min-h-20 w-full rounded-md border border-input bg-background p-3"
-          />
-        </label>
-        <Estimate rate={rate} policy={browse.policy} />
-        <p className="text-xs text-muted-foreground">
-          {t("Same price for every client. VIP changes perks only. No payment is taken.")}
-        </p>
-        {role !== "client" && (
-          <p className="text-xs text-muted-foreground">
-            {t("Booking requests are available in the client view.")}
-          </p>
-        )}
-        {mutation.error && (
-          <p role="alert" className="text-sm text-destructive">
-            {mutation.error.message}
-          </p>
-        )}
-      </form>
+          <label className="block text-sm">
+            {t("Guests")}
+            <Input
+              aria-label={t("Guests")}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={10000}
+              required
+              value={draft?.guests ?? ""}
+              onChange={(event) => {
+                const text = event.target.value;
+                const parsed = Number(text);
+                update({
+                  guests: text === "" || !Number.isInteger(parsed) ? null : parsed,
+                });
+              }}
+            />
+            {draft && draft.guests == null ? (
+              <span className="mt-1 block text-xs text-muted-foreground">
+                {t("Confirm how many guests are coming.")}
+              </span>
+            ) : null}
+          </label>
+          <label className="block text-sm">
+            {t("Message")} <span className="text-muted-foreground">({t("Optional")})</span>
+            <textarea
+              aria-label={t("Message")}
+              maxLength={4000}
+              value={draft?.message || ""}
+              onChange={(event) => update({ message: event.target.value })}
+              className="mt-2 min-h-20 w-full rounded-md border border-input bg-background p-3"
+            />
+          </label>
+          {signedOut && !preview ? (
+            <p className="text-xs text-muted-foreground">
+              {t("Sign in to send this request. Your details stay on this device.")}
+            </p>
+          ) : null}
+          {!signedOut && role !== "client" ? (
+            <p className="text-xs text-muted-foreground">
+              {t("Booking requests are available in the client view.")}
+            </p>
+          ) : null}
+          {error ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t(error)}
+            </p>
+          ) : null}
+          <Button
+            className="h-12 w-full"
+            type="submit"
+            disabled={!draft || pending || (!signedOut && role !== "client")}
+          >
+            {t(pending ? "Sending request…" : label)}
+          </Button>
+        </form>
+      )}
     </aside>
+  );
+}
+
+function InquiryResult({ outcome }: { outcome: InquiryOutcome }) {
+  const { t } = useLocale();
+  return (
+    <div className="mt-5 space-y-3 text-sm">
+      <p>
+        {t("Event date")} {outcome.date} · {outcome.guests} {t("Guests")}
+      </p>
+      {outcome.preview ? (
+        <p>
+          {t("Preview")}. {outcome.artistName} {t("was not contacted.")} {t("This preview was not sent.")}
+        </p>
+      ) : (
+        <>
+          <p>
+            {t("Request saved for")} {outcome.artistName}.
+          </p>
+          <p>
+            <Link to="/app/bookings" className="underline">
+              {t("Find this request in Bookings.")}
+            </Link>
+          </p>
+          {outcome.notified ? <p>{t("The artist was notified.")}</p> : null}
+        </>
+      )}
+    </div>
   );
 }

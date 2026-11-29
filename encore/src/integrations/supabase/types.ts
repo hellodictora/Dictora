@@ -3276,6 +3276,10 @@ export type Database = {
         Returns: undefined
       }
       encore_is_editor: { Args: { _user: string }; Returns: boolean }
+      encore_availability_inquiry: {
+        Args: { _data: Json }
+        Returns: Json
+      }
       encore_marketplace: {
         Args: { _action: string; _data: Json }
         Returns: Json

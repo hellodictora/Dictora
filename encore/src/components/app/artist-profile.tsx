@@ -99,7 +99,6 @@ export function ArtistProfile({ artist }: { artist: ProfileArtist }) {
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
   const [ask, setAsk] = useState(true);
-  const [confirmedDate, setConfirmedDate] = useState("");
   const images = Array.isArray(artist.media)
     ? artist.media.flatMap((item) =>
         item && typeof item === "object" && !Array.isArray(item) && typeof item["src"] === "string"
@@ -119,7 +118,6 @@ export function ArtistProfile({ artist }: { artist: ProfileArtist }) {
     const date = rosterDate();
     const needs = dateNeedsConfirmation(date, availability);
     setAsk(needs);
-    setConfirmedDate(needs ? "" : date);
   }, [availability]);
   const reviews = market.reviews.filter(
     (review) => review.direction === "client_to_artist" && review.artist_id === artist.id,
@@ -319,7 +317,7 @@ export function ArtistProfile({ artist }: { artist: ProfileArtist }) {
             </p>
           ) : null}
         </header>
-        <BookingCard artist={artist} ask={ask} date={confirmedDate} />
+        <BookingCard artist={artist} ask={ask} />
       </div>
       <div className="relative mt-8 -mx-5 sm:mx-0">
         <img
