@@ -5,8 +5,8 @@ import { confirmationCases, simultaneousConfirmation, type GuestBookingView, typ
 import { PersonFace } from "./person-face";
 
 const guestFaces: Record<string, string> = {
-  Ada: "/encore/assets/photos/leo.jpg",
-  Bea: "/encore/assets/photos/nadia.jpg",
+  Ada: "/encore/assets/photos/studio-08.jpg",
+  Bea: "/encore/assets/photos/studio-06.jpg",
 };
 
 type ShownCase = {

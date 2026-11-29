@@ -98,36 +98,12 @@ function rosterId(key: string) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
-/** Clear headshots. Scenery, blurs, and drawings are not used as a person's picture. */
-const FACE_FILES = new Set([
-  "andre",
-  "celeste",
-  "darius",
-  "gospel",
-  "jules",
-  "leo",
-  "magic",
-  "malik",
-  "marlo",
-  "nadia",
-  "nia",
-  "pastry",
-]);
-const FACE_POOL = [
-  "andre",
-  "celeste",
-  "darius",
-  "gospel",
-  "jules",
-  "leo",
-  "magic",
-  "malik",
-  "marlo",
-  "nadia",
-  "nia",
-  "pastry",
-];
-export const previewBuyerPortrait = "/encore/assets/photos/andre.jpg";
+/** Studio headshots. Scenery, blurs, and drawings are not used as a person's picture. */
+const FACE_POOL = Array.from({ length: 24 }, (_, index) => `studio-${String(index + 1).padStart(2, "0")}`).filter(
+  (name) => name !== "studio-03",
+);
+const FACE_FILES = new Set(FACE_POOL);
+export const previewBuyerPortrait = "/encore/assets/photos/studio-03.jpg";
 
 function faceFile(photo: string) {
   const file = photo.split("/").pop()?.replace(/\.[a-z0-9]+$/i, "") ?? "";
@@ -147,9 +123,9 @@ function portraitMap() {
     const photo = act.photo.startsWith("/") ? act.photo : `/encore/${act.photo}`;
     let chosen = faceFile(photo);
     if (!chosen) {
-      chosen = FACE_POOL[cursor % FACE_POOL.length] || "nadia";
+      chosen = FACE_POOL[cursor % FACE_POOL.length] || "studio-01";
       for (let step = 0; step < FACE_POOL.length; step += 1) {
-        const face = FACE_POOL[(cursor + step) % FACE_POOL.length] || "nadia";
+        const face = FACE_POOL[(cursor + step) % FACE_POOL.length] || "studio-01";
         if (!recent.includes(face)) {
           chosen = face;
           cursor = (cursor + step + 1) % FACE_POOL.length;
@@ -165,7 +141,7 @@ function portraitMap() {
 }
 
 export function portraitFor(id: string, photo: string) {
-  return portraitMap().get(id) || `/encore/assets/photos/${faceFile(photo) || "nadia"}.jpg`;
+  return portraitMap().get(id) || `/encore/assets/photos/${faceFile(photo) || "studio-01"}.jpg`;
 }
 
 function responseMinutes(responds: string | undefined) {
